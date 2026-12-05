@@ -20,8 +20,8 @@ permissions:
   contents: read
 
 jobs:
-  ci:
-    name: Code Problem Check
+  check:
+    name: Lint and Type Check
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -35,6 +35,36 @@ jobs:
 
       - run: vp check
 
+  test:
+    name: Test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Keep the image tag in sync with the playwright version in pnpm-lock.yaml.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-env
+
+      - run: vp run generate
+
       - run: vp test
+
+  build:
+    name: Build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-env
+
+      - run: vp run generate
 
       - run: vp run build
