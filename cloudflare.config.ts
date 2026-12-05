@@ -1,11 +1,9 @@
-import { bindings, defineConfig } from "cf/config";
-
-import { PROD } from "./dev/constants.ts";
+import { defineConfig } from "cf/config";
 
 export default defineConfig({
   worker: {
     name: "novel-page-maker",
-    compatibilityDate: "2026-11-29",
+    compatibilityDate: "2026-12-04",
     compatibilityFlags: ["nodejs_compat", "global_fetch_strictly_public"],
     entrypoint: "./server/app.ts",
     observability: {
@@ -13,12 +11,6 @@ export default defineConfig({
       traces: {
         enabled: true,
       },
-    },
-    env: {
-      DB: bindings.d1({
-        name: "novel-page-maker-db",
-        id: PROD.d1.databaseId,
-      }),
     },
   },
 });

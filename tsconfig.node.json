@@ -3,7 +3,6 @@
   "include": [
     ".types/node-env.d.ts",
     "cloudflare.config.ts",
-    "drizzle.config.ts",
     "react-router.config.ts",
     "vite.config.ts",
     "dev/**/*",

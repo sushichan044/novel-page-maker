@@ -5,11 +5,11 @@
     ".react-router/types/**/*",
     ".types/app-env.d.ts",
     "app/**/*",
-    "app/**/.server/**/*",
     "app/**/.client/**/*",
     "**/*.browser.test.ts",
     "**/*.browser.test.tsx"
   ],
+  "exclude": ["app/**/*.server.*", "app/**/.server/**"],
   "compilerOptions": {
     "noEmit": true,
     "lib": ["DOM", "DOM.Iterable", "ESNext"],

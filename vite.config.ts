@@ -9,7 +9,6 @@ import type { Plugin } from "vite-plus";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
-import { PROD } from "./dev/constants.ts";
 import { configureLocalNetwork, configureSourcemapPerEnvironment } from "./dev/vite-plugin";
 
 const reactCompiler = (compiler: ReactCompilerOptions): Plugin[] =>
@@ -17,12 +16,7 @@ const reactCompiler = (compiler: ReactCompilerOptions): Plugin[] =>
 
 export default defineConfig((env) => ({
   fmt: {
-    ignorePatterns: [
-      ".agents/skills/**",
-      ".cloudflare/types/**",
-      "pnpm-lock.yaml",
-      "shared/db/migrations/**",
-    ],
+    ignorePatterns: [".agents/skills/**", ".cloudflare/types/**", "pnpm-lock.yaml"],
     jsdoc: {
       commentLineStrategy: "multiline",
     },
@@ -85,6 +79,7 @@ export default defineConfig((env) => ({
         {
           allow: [
             { from: "lib", name: "Response" },
+            { from: "file", name: "Response" },
             { from: "package", name: "DataWithResponseInit", package: "react-router" },
           ],
         },
@@ -111,13 +106,8 @@ export default defineConfig((env) => ({
         // Cloudflare Workers: Hono server, shared code and React Router SSR-only modules.
         // oxlint has no Workers env (`worker` means Web Workers), so use the common subset.
         // Workers-specific globals are covered by `.cloudflare/types` via the type checker.
-        files: ["server/**", "shared/**", "app/**/*.server.*", "app/**/.server/**"],
+        files: ["server/**", "app/**/*.server.*", "app/**/.server/**"],
         env: { browser: false, "shared-node-browser": true },
-      },
-      {
-        // Shared code that is also bundled into the browser.
-        files: ["shared/auth/client.ts"],
-        env: { browser: true, "shared-node-browser": false },
       },
       {
         // Node: tooling, config files and node tests.
@@ -134,6 +124,25 @@ export default defineConfig((env) => ({
     ],
   },
 
+  worker: { format: "es" },
+  optimizeDeps: {
+    // Keep the kg font URLs and HarfBuzz WASM relative to their original modules.
+    exclude: ["@sushichan044/kg-viewer", "harfbuzzjs"],
+    include: [
+      "@base-ui/react/menu",
+      "@base-ui/react/tooltip",
+      "@tiptap/react",
+      "@zumer/snapdom",
+      "fflate",
+      "react",
+      "react/compiler-runtime",
+      "react/jsx-runtime",
+      "react/jsx-dev-runtime",
+      "react-dom",
+      "react-dom/client",
+    ],
+  },
+
   plugins: lazyPlugins(() => [
     configureLocalNetwork(),
     configureSourcemapPerEnvironment({
@@ -144,7 +153,7 @@ export default defineConfig((env) => ({
     }),
 
     env.mode !== "test" && cloudflare({ viteEnvironment: { name: "ssr" } }),
-    reactRouter(),
+    env.mode !== "test" && reactRouter(),
     reactCompiler({
       panicThreshold: env.command === "build" ? "critical_errors" : "none",
     }),
@@ -165,12 +174,6 @@ export default defineConfig((env) => ({
           environment: "node",
           include: ["**/*.node.test.{ts,tsx}"],
           name: "node",
-          server: {
-            deps: {
-              // Better Auth telemetry imports ESM files with directory specifiers.
-              inline: ["better-auth", /@better-auth\//u, /@opentelemetry\//u],
-            },
-          },
         },
       },
       {
@@ -194,7 +197,7 @@ export default defineConfig((env) => ({
     tasks: {
       dev: {
         command: ["cf dev"],
-        dependsOn: ["generate", "setup:db"],
+        dependsOn: ["generate"],
       },
 
       build: {
@@ -204,29 +207,11 @@ export default defineConfig((env) => ({
 
       generate: {
         command: ["echo 'generate completed'"],
-        dependsOn: ["generate:types", "generate:auth", "generate:db"],
+        dependsOn: ["generate:types"],
       },
 
       "generate:types": {
         command: ["cf workers types", "react-router typegen"],
-      },
-
-      "generate:auth": {
-        command: [
-          "auth generate --config dev/auth.ts --output shared/db/auth-schema.ts -y",
-          "vp check --fix shared/db/auth-schema.ts",
-        ],
-      },
-
-      "generate:db": {
-        command: ["drizzle-kit generate"],
-        dependsOn: ["generate:auth"],
-      },
-
-      "setup:db": {
-        command: [
-          `cf d1 migrations apply ${PROD.d1.databaseId} --local --dir shared/db/migrations --pattern "shared/db/migrations/**/migration.sql"`,
-        ],
       },
     },
   },

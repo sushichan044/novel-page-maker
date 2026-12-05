@@ -1,0 +1,396 @@
+.novel-workspace {
+  --workspace-paper: #fbfaf6;
+  --workspace-rule: #d9d7cf;
+  --workspace-ink: #27352e;
+  --workspace-accent: #365c49;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+}
+
+.novel-toolbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem clamp(0.65rem, 2vw, 1.75rem);
+  border-bottom: 1px solid var(--workspace-rule);
+  background: #f6f4eb;
+}
+
+.novel-toolbar h1 {
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.novel-tools,
+.novel-mobile-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.novel-mobile-tools {
+  display: none;
+}
+.novel-tools > button,
+.novel-mobile-tools > button,
+.novel-settings > summary {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 0.35rem;
+  cursor: pointer;
+}
+.novel-tools button[aria-pressed="true"],
+.novel-settings[open] > summary {
+  background: #e4e9de;
+}
+.novel-tools svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.novel-tools :focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 2px;
+}
+.novel-count {
+  position: absolute;
+  right: 0.1rem;
+  bottom: 0.1rem;
+  min-width: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: #f9e5df;
+  color: #a33b34;
+  font-size: 0.7rem;
+  line-height: 1.1rem;
+  text-align: center;
+}
+.novel-settings {
+  position: relative;
+}
+.novel-settings > summary {
+  list-style: none;
+}
+.novel-settings > summary::-webkit-details-marker {
+  display: none;
+}
+.novel-settings-panel {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  width: max-content;
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.8rem;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.4rem;
+  background: var(--workspace-paper);
+}
+.novel-settings-panel label {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  align-items: center;
+}
+.novel-settings-panel select {
+  border: 1px solid var(--workspace-rule);
+  padding: 0.35rem;
+  background: white;
+}
+.novel-panes {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.novel-writing,
+.novel-preview {
+  position: relative;
+  min-height: 0;
+  overflow: auto;
+}
+.novel-writing {
+  display: flex;
+  flex-direction: column;
+}
+.novel-writing > :first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.novel-writing .manuscript-editor {
+  outline: none;
+  flex: 1;
+  width: 100%;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 1.06rem;
+  line-height: 2;
+  white-space: pre-wrap;
+}
+.manuscript-lint-warning {
+  text-decoration: underline wavy #8c6726;
+}
+.manuscript-lint-error {
+  text-decoration: underline wavy #a33b34;
+}
+.novel-lint {
+  position: sticky;
+  bottom: 0;
+  flex: none;
+  max-height: 40dvh;
+  overflow: auto;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--workspace-rule);
+  background: var(--workspace-paper);
+}
+.novel-preview {
+  --kgv-padding: 0.8rem;
+  overflow: hidden;
+  display: grid;
+  place-items: stretch;
+  background: #e9e9df;
+  border-inline-start: 1px solid var(--workspace-rule);
+}
+.novel-preview > .kgv-viewer {
+  min-height: 0;
+  min-width: 0;
+  --kgv-surface: #e9e9df;
+  --kgv-padding: 0.8rem;
+}
+/* NovelViewer の .kgv-viewport と同じ余白とスクロールバーの領域を持たせ、
+   最初の入力で表示が切り替わってもページが動かないようにする。
+   container-type: size の cq 単位は padding を除いた内容領域を基準にする。 */
+.novel-empty-viewport {
+  box-sizing: border-box;
+  display: grid;
+  container-type: size;
+  min-width: 0;
+  min-height: 0;
+  block-size: 100%;
+  overflow: auto;
+  padding: var(--kgv-padding);
+}
+.novel-empty-page {
+  --empty-page-ratio: 148 / 210;
+  place-self: center;
+  aspect-ratio: var(--empty-page-ratio);
+  width: min(100cqw, 100cqh * var(--empty-page-ratio));
+  background: white;
+  border: 1px solid var(--workspace-rule);
+}
+.novel-empty-page[data-paper="a6"] {
+  --empty-page-ratio: 105 / 148;
+}
+/* 組版中は、ページの色は変えずに文字だけを薄くする。 */
+.novel-preview > .kgv-viewer.novel-preview-stale {
+  --kgv-text: color-mix(in srgb, #000 42%, transparent);
+  --kgv-text-muted: color-mix(in srgb, #000 42%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .novel-preview > .kgv-viewer {
+    transition: color 150ms ease-out;
+  }
+}
+
+.novel-preview-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.novel-preview-error {
+  margin: 1rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--workspace-paper);
+  border: 1px solid var(--workspace-rule);
+  pointer-events: auto;
+}
+
+.novel-preview-error button {
+  margin-inline-start: 0.55rem;
+  text-decoration: underline;
+}
+
+@media (max-width: 52rem) {
+  .novel-mobile-tools {
+    display: flex;
+  }
+  .novel-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .novel-workspace[data-mode="edit"] .novel-preview,
+  .novel-workspace[data-mode="preview"] .novel-writing {
+    display: none;
+  }
+  .novel-preview {
+    border-inline-start: 0;
+  }
+}
+
+.manuscript-lint-point {
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  border-inline-start: 2px solid #a33b34;
+}
+
+.novel-editor-surface > :first-child {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.manuscript-lint-warning,
+.manuscript-lint-error {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.16em;
+  text-decoration-skip-ink: none;
+}
+.manuscript-lint-warning {
+  background: #f5ecd1;
+}
+.manuscript-lint-error {
+  background: #f9e5df;
+}
+.manuscript-lint-warning:hover {
+  background: #eddbab;
+}
+.manuscript-lint-error:hover {
+  background: #f1cbc2;
+}
+
+.manuscript-lint-point {
+  width: 0.65em;
+  margin-inline-end: -0.65em;
+  vertical-align: text-bottom;
+}
+
+.novel-lint-tooltip {
+  position: fixed;
+  z-index: 3;
+  max-width: min(304px, calc(100vw - 16px));
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.35rem;
+  background: var(--workspace-ink);
+  color: white;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.novel-banner-fields {
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1px solid var(--workspace-rule);
+  padding-top: 0.2rem;
+}
+.novel-banner-fields legend {
+  font-size: 0.8rem;
+}
+.novel-banner-fields input {
+  width: min(11rem, 36vw);
+  min-width: 0;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.25rem;
+  padding: 0.25rem 0.4rem;
+  background: white;
+  font-size: 16px;
+}
+
+/* 予約した先頭の行に、タイトルと著者名を縦書きで描く。 */
+.kgv-line[data-credit-text]::after {
+  content: attr(data-credit-text);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--kgv-manuscript-font);
+  font-feature-settings: var(--kgv-font-features);
+  font-synthesis: var(--kgv-font-synthesis);
+  font-weight: 400;
+}
+.kgv-line[data-credit-kind="title"]::after {
+  justify-content: flex-start;
+  font-size: calc(var(--kgv-cell-size) * 1.3);
+}
+.kgv-line[data-credit-kind="author"]::after {
+  justify-content: flex-end;
+  font-size: var(--kgv-cell-size);
+}
+
+/* スクロールバーは表示したまま、トラックを透明にして溝(gutter)を見せない。 */
+.novel-writing,
+.novel-empty-viewport,
+.novel-preview .kgv-viewport {
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--workspace-ink) 35%, transparent) transparent;
+}
+
+/* 復元した原稿が急に現れないよう、表示時にフェードインする。 */
+@media (prefers-reduced-motion: no-preference) {
+  .novel-editor-surface {
+    animation: novel-editor-fade-in 300ms ease-out;
+  }
+}
+@keyframes novel-editor-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ポインターで操作できる環境では、ホバーで色を変え、ツールチップを出す。 */
+@media (any-hover: hover) {
+  .novel-tools > button:hover,
+  .novel-settings > summary:hover,
+  .novel-tools [data-tip]:hover {
+    background: #eceee5;
+  }
+  .novel-tools [data-tip] {
+    position: relative;
+  }
+  .novel-tools [data-tip]:hover:not([aria-expanded="true"], details[open] > summary)::after {
+    animation: novel-tip-in 120ms ease-out 500ms backwards;
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 3;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    padding: 0.3rem 0.55rem;
+    border-radius: 0.3rem;
+    background: var(--workspace-ink);
+    color: white;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+}
+@keyframes novel-tip-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A5 と A6 は余白を変えられないので、ノンブルの位置はそのままに本文を少し下げる。 */
+.kgv-page .kgv-stage {
+  translate: 0 calc(var(--kgv-cell-size) * 0.9);
+}

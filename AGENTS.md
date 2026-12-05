@@ -1,9 +1,9 @@
 # AGENTS.md
 
-Check all quality checks passing before stop.
+Run the quality checks before finishing. Run `vp run build` when changing routing or build configuration.
 
 ```bash
-vp run generate && vp check --fix
+vp run generate && vp check --fix && vp test
 ```
 
 <!--VITE PLUS START-->
@@ -30,15 +30,11 @@ Docs are local at `node_modules/vite-plus/docs` or online at <https://viteplus.d
   - See `app/app.css` for TailwindCSS setup.
   - Using Base UI as a headless component library. See base-ui skill for details.
   - Use tailwindcss skill for TailwindCSS v4 advanced features.
-- `shared/`: Better Auth, Drizzle ORM
-  - Use better-auth MCP to access knowledge about Better Auth.
-- `server/`: Hono API Server
+- `server/`: Hono Server
 
 ### Connecting React Router and Hono
 
 Hono is serving the React Router app by using `createRequestHandler` from `react-router`. See `server/app.ts` for details.
-
-We passing values from Hono to React Router loader/actions via React Router's context. See `app/context.server.ts` and `server/app.ts` for details.
 
 ## Preferences
 

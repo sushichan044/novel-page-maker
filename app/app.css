@@ -1,32 +1,5 @@
 @import "tailwindcss";
 
-/* app/lib/theme/data.ts */
-@custom-variant dark {
-  :where(html[data-theme="dark"]) & {
-    @slot;
-  }
-}
-
-@custom-variant hover {
-  @media (any-hover: hover) {
-    &:hover {
-      @slot;
-    }
-  }
-}
-
-@custom-variant hocus {
-  @media (any-hover: hover) {
-    &:hover {
-      @slot;
-    }
-  }
-
-  &:focus-visible {
-    @slot;
-  }
-}
-
 /* https://tailwindcss.com/docs/upgrade-guide#buttons-use-the-default-cursor */
 @layer base {
   button:not(:disabled),
@@ -105,13 +78,4 @@
 /* https://base-ui.com/react/overview/quick-start#ios-26-safari */
 body {
   position: relative;
-}
-
-div#root {
-  min-height: 100vh;
-}
-
-footer {
-  position: sticky;
-  top: 100%;
 }

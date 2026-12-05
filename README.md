@@ -1,19 +1,17 @@
 # novel-page-maker
 
-A Cloudflare Workers template using Hono and React Router with TypeScript, Tailwind CSS, and D1 database integration.
-
-We can deploy this app as a unified project. No need to split project and connect via service bindings.
+Write and preview Japanese manuscripts, then export typeset pages as images and alt text. Drafts and manuscript settings are saved in the browser.
 
 ## Development
 
-Needs [mise](https://mise.jdx.dev/) installed.
+Install [mise](https://mise.jdx.dev/) to set up Vite+.
 
 ```bash
 mise install
-
-mise run setup
-
-mise run dev
-
-mise run down
+vp install
+vp dev
 ```
+
+## Build
+
+Run `vp run build` to compile the React Router server and client assets for Cloudflare Workers. The Worker renders the workspace shell, and the browser restores the local draft after hydration.
