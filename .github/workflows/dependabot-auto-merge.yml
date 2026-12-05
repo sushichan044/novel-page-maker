@@ -18,7 +18,7 @@ permissions:
 jobs:
   enable-auto-merge:
     if: github.actor == 'dependabot[bot]' && github.repository == 'sushichan044/sushichan044.dev'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04-arm
     timeout-minutes: 10
     steps:
       - name: Fetch Dependabot metadata
