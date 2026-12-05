@@ -6,7 +6,7 @@ import { createRoot } from "react-dom/client";
 
 import { applyCredits } from "./banner";
 import type { Banner } from "./banner";
-import { downloadFile, pageAlt, pageStem } from "./export-page";
+import { archiveName, downloadFile, pageAlt, pageStem } from "./export-page";
 import type { ExportMessage, ExportReply } from "./export-protocol";
 import { exportDpi } from "./png-encoder";
 
@@ -139,7 +139,8 @@ export async function exportImages({
     if (page === null && worker) bytes = await send(worker, { kind: "zip" }, signal);
     signal.throwIfAborted();
     if (!bytes) throw new Error("画像を書き出せませんでした。");
-    const name = page === null ? "novel-pages.zip" : `${pageStem(page, pages.length)}.png`;
+    const name =
+      page === null ? `${archiveName(banner)}.zip` : `${pageStem(page, pages.length)}.png`;
     downloadFile(
       new Blob([bytes], { type: page === null ? "application/zip" : "image/png" }),
       name,
