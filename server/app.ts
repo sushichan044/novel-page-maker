@@ -1,5 +1,4 @@
-import { cors } from "hono/cors";
-import { csrf } from "hono/csrf";
+import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { logger } from "hono/logger";
 import { secureHeaders } from "hono/secure-headers";
@@ -8,34 +7,14 @@ import { createRequestHandler } from "react-router";
 // @ts-ignore virtual module provided by React Router at build time
 import * as build from "virtual:react-router/server-build";
 
-import { localOrigin, prodOrigin } from "../shared/url";
-import { honoFactory } from "./hono";
-
-const app = honoFactory.createApp();
+const app = new Hono<{ Bindings: Cloudflare.Env }>();
 
 if (import.meta.env.DEV) {
   app.use("*", logger());
 }
 
-// Set variables expected by honoFactory
-app.use(
-  "*",
-  secureHeaders(),
-  cors({
-    allowHeaders: ["Content-Type", "Authorization"],
-    allowMethods: ["GET", "POST", "OPTIONS"],
-    credentials: true,
-    exposeHeaders: ["Content-Length"],
-    maxAge: 600,
-    origin: [localOrigin, prodOrigin],
-  }),
-  csrf({
-    origin: [localOrigin, prodOrigin],
-  }),
-);
-app.get("/health", (c) => {
-  return c.json({ status: "ok" });
-});
+app.use("*", secureHeaders());
+app.get("/health", (c) => c.json({ status: "ok" }));
 
 const reactRouterHandler = createRequestHandler(build, import.meta.env.MODE);
 app.all("*", (c) => reactRouterHandler(c.req.raw));

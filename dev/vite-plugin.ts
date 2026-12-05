@@ -1,6 +1,7 @@
 import type { EnvironmentOptions, Plugin } from "vite";
 
-import { localhost, localPort } from "../shared/url";
+const localhost = "127.0.0.1";
+const localPort = 5173;
 
 export const configureLocalNetwork = (): Plugin => {
   return {

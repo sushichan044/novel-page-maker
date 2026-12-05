@@ -3,8 +3,18 @@ import type { NovelCompositionSettings } from "@sushichan044/kg-core";
 
 export type Banner = Readonly<{ title: string; author: string }>;
 
+type Credit = Readonly<{ kind: "title" | "author"; text: string }>;
+
+function credits({ title, author }: Banner): Credit[] {
+  const entries: Credit[] = [
+    { kind: "title", text: title.trim() },
+    { kind: "author", text: author.trim() },
+  ];
+  return entries.filter(({ text }) => text.length > 0);
+}
+
 export function bannerText(banner: Banner): string[] {
-  return [banner.title.trim(), banner.author.trim()].filter((value) => value.length > 0);
+  return credits(banner).map(({ text }) => text);
 }
 
 /**
@@ -13,7 +23,7 @@ export function bannerText(banner: Banner): string[] {
  * filled in.
  */
 export function creditLines(banner: Banner): 0 | 2 | 4 {
-  const count = bannerText(banner).length;
+  const count = credits(banner).length;
   if (count === 2) return 4;
   return count === 1 ? 2 : 0;
 }
@@ -28,8 +38,6 @@ export function withCreditLines(
   };
 }
 
-type Credit = Readonly<{ kind: "title" | "author"; text: string }>;
-
 /**
  * Draw the title and the author on the lines reserved by `creditLines`. The title takes the first
  * line and the author the third line, or the first line when the title is empty.
@@ -39,13 +47,8 @@ export function applyCredits(
   banner: Banner,
   fontPreset: Parameters<typeof prepareTextForFont>[1],
 ): () => void {
-  const credits: Credit[] = [];
-  const title = banner.title.trim();
-  const author = banner.author.trim();
-  if (title.length > 0) credits.push({ kind: "title", text: title });
-  if (author.length > 0) credits.push({ kind: "author", text: author });
   const lines = page.querySelectorAll<HTMLElement>(".kgv-stage:first-child > .kgv-line");
-  const targets = credits.flatMap((credit, index) => {
+  const targets = credits(banner).flatMap((credit, index) => {
     const line = lines[index * 2];
     return line === undefined ? [] : [{ credit, line }];
   });

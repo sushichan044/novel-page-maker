@@ -12,7 +12,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
-        {/* id=root is required for Base UI */}
+        {/* Base UI portals need this isolated stacking context (see app.css) */}
         <div className="root">{children}</div>
         <Scripts />
       </body>

@@ -8,6 +8,7 @@ import type { Banner } from "./banner";
 import { downloadFile, pageAlt, pageStem } from "./export-page";
 
 const loadExport = () => import("./export-images");
+const menuItemClass = "cursor-pointer rounded px-3 py-2 data-highlighted:bg-slate-100";
 
 type ExportControlsProps = {
   banner: Banner;
@@ -33,7 +34,6 @@ export function ExportControls({
   const [status, setStatus] = useState("");
   const total = output?.composed.layout.pages.length ?? 0;
   const unavailable = disabled || total === 0 || busy;
-  const pageUnavailable = unavailable || page < 0 || page >= total;
 
   useEffect(() => () => job.current?.abort(), []);
   useEffect(() => {
@@ -45,7 +45,7 @@ export function ExportControls({
   }, [busy]);
 
   const runExport = async (singlePage: number | null) => {
-    if (!output || unavailable || (singlePage !== null && pageUnavailable) || job.current) return;
+    if (!output || unavailable || job.current) return;
     const controller = new AbortController();
     job.current = controller;
     setFailed(false);
@@ -55,15 +55,15 @@ export function ExportControls({
     try {
       const { exportImages } = await loadExport();
       controller.signal.throwIfAborted();
-      await exportImages(
+      await exportImages({
         output,
-        singlePage,
-        controller.signal,
-        (done, count) => {
+        page: singlePage,
+        banner,
+        signal: controller.signal,
+        onProgress: (done, count) => {
           setStatus(`書き出し中 ${done}/${count}`);
         },
-        banner,
-      );
+      });
       setStatus("書き出しました");
     } catch (error) {
       setFailed(!controller.signal.aborted);
@@ -83,7 +83,7 @@ export function ExportControls({
   };
 
   const downloadAlt = () => {
-    if (!output || pageUnavailable) return;
+    if (!output || unavailable) return;
     downloadFile(
       new Blob([pageAlt(output.composed, page, banner)], { type: "text/plain;charset=utf-8" }),
       `${pageStem(page, total)}.alt.txt`,
@@ -126,24 +126,13 @@ export function ExportControls({
           <Menu.Portal>
             <Menu.Positioner align="end" className="z-50" sideOffset={8}>
               <Menu.Popup className="min-w-48 rounded-lg border border-slate-300 bg-white p-1 text-sm text-slate-900 shadow-lg">
-                <Menu.Item
-                  className="cursor-pointer rounded px-3 py-2 data-highlighted:bg-slate-100"
-                  onClick={() => void runExport(null)}
-                >
+                <Menu.Item className={menuItemClass} onClick={() => void runExport(null)}>
                   全ページを ZIP で保存
                 </Menu.Item>
-                <Menu.Item
-                  className="cursor-pointer rounded px-3 py-2 data-highlighted:bg-slate-100"
-                  disabled={pageUnavailable}
-                  onClick={() => void runExport(page)}
-                >
+                <Menu.Item className={menuItemClass} onClick={() => void runExport(page)}>
                   このページの PNG
                 </Menu.Item>
-                <Menu.Item
-                  className="cursor-pointer rounded px-3 py-2 data-highlighted:bg-slate-100"
-                  disabled={pageUnavailable}
-                  onClick={downloadAlt}
-                >
+                <Menu.Item className={menuItemClass} onClick={downloadAlt}>
                   このページの alt テキスト
                 </Menu.Item>
               </Menu.Popup>

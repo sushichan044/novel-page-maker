@@ -7,7 +7,8 @@ import { createRoot } from "react-dom/client";
 import { applyCredits } from "./banner";
 import type { Banner } from "./banner";
 import { downloadFile, pageAlt, pageStem } from "./export-page";
-import type { ExportMessage, ExportReply } from "./export-page";
+import type { ExportMessage, ExportReply } from "./export-protocol";
+import { exportDpi } from "./png-encoder";
 
 function send(worker: Worker, message: ExportMessage, signal: AbortSignal) {
   signal.throwIfAborted();
@@ -42,16 +43,27 @@ function send(worker: Worker, message: ExportMessage, signal: AbortSignal) {
   });
 }
 
-export async function exportImages(
-  { composed, typography }: ManuscriptOutput,
-  page: number | null,
-  signal: AbortSignal,
-  progress: (done: number, total: number) => void,
-  banner?: Banner,
-) {
+type ExportOptions = Readonly<{
+  output: ManuscriptOutput;
+  /**
+   * Zero-based page to export as a PNG, or `null` for every page as a ZIP.
+   */
+  page: number | null;
+  banner: Banner;
+  signal: AbortSignal;
+  onProgress: (done: number, total: number) => void;
+}>;
+
+export async function exportImages({
+  output: { composed, typography },
+  page,
+  banner,
+  signal,
+  onProgress,
+}: ExportOptions) {
   const { pages, geometry } = composed.layout;
-  const width = Math.round((geometry.paperWidthMm * 600) / 25.4);
-  const height = Math.round((geometry.paperHeightMm * 600) / 25.4);
+  const width = Math.round((geometry.paperWidthMm * exportDpi) / 25.4);
+  const height = Math.round((geometry.paperHeightMm * exportDpi) / 25.4);
   const indices = page === null ? pages.map((_, index) => index) : [page];
   const host = document.createElement("div");
   host.setAttribute("aria-hidden", "true");
@@ -83,8 +95,7 @@ export async function exportImages(
       const element = host.querySelector<HTMLElement>(".kgv-page");
       const folio = element?.querySelector<HTMLElement>(".kgv-folio");
       if (!element || !folio) throw new Error("ページを準備できませんでした。");
-      if (index === 0 && banner)
-        restoreCredits = applyCredits(element, banner, typography.fontPreset);
+      if (index === 0) restoreCredits = applyCredits(element, banner, typography.fontPreset);
       folio.dataset["text"] = String(index + 1);
       element.style.boxShadow = "none";
       // eslint-disable-next-line no-await-in-loop
@@ -123,7 +134,7 @@ export async function exportImages(
         },
         signal,
       );
-      progress(offset + 1, indices.length);
+      onProgress(offset + 1, indices.length);
     }
     if (page === null && worker) bytes = await send(worker, { kind: "zip" }, signal);
     signal.throwIfAborted();

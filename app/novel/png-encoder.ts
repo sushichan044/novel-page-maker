@@ -25,6 +25,9 @@ SOFTWARE.
 */
 import { strToU8, zlibSync } from "fflate";
 
+export const exportDpi = 600;
+const pixelsPerMeter = Math.round(exportDpi / 0.0254);
+
 function chunk(name: string, data: Uint8Array): Uint8Array<ArrayBuffer> {
   const result = new Uint8Array(data.length + 12);
   const view = new DataView(result.buffer);
@@ -66,8 +69,8 @@ export function monochromePng(
   header[8] = 1;
   const resolution = new Uint8Array(9);
   const resolutionView = new DataView(resolution.buffer);
-  resolutionView.setUint32(0, Math.round(600 / 0.0254));
-  resolutionView.setUint32(4, Math.round(600 / 0.0254));
+  resolutionView.setUint32(0, pixelsPerMeter);
+  resolutionView.setUint32(4, pixelsPerMeter);
   resolution[8] = 1;
   const pieces = [
     new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),

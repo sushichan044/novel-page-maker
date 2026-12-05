@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { applyDiagnostics, ManuscriptLint } from "./editor-lint";
 import { readSource, sourceDocument, sourceLines, sourcePositions } from "./editor-source";
+import { lintTarget, useLintTooltip } from "./lint-tooltip";
 
 const extensions = [
   StarterKit.configure({
@@ -27,28 +28,6 @@ const extensions = [
   ManuscriptLint,
 ];
 
-function lintTarget(event: Event) {
-  if (!(event.target instanceof Element)) return null;
-  const marker = event.target.closest<HTMLElement>("[data-lint-id]");
-  const id = marker?.dataset["lintId"];
-  if (marker === null || id === undefined) return null;
-  const bounds = marker.getBoundingClientRect();
-  const viewportWidth = window.innerWidth;
-  const viewportHeight = window.innerHeight;
-  return {
-    id,
-    position: {
-      left: Math.max(
-        8,
-        Math.min(bounds.left, viewportWidth - Math.min(304, viewportWidth - 16) - 8),
-      ),
-      ...(bounds.bottom > viewportHeight - 110
-        ? { bottom: viewportHeight - bounds.top + 6 }
-        : { top: bounds.bottom + 6 }),
-    },
-  };
-}
-
 type ManuscriptEditorProps = Readonly<{
   initialSource: string;
   onSourceChange: (source: string) => void;
@@ -64,7 +43,7 @@ export function ManuscriptEditor({
   diagnostics,
   selection,
 }: ManuscriptEditorProps) {
-  const [hovered, setHovered] = useState<ReturnType<typeof lintTarget>>(null);
+  const { setTarget, tooltip } = useLintTooltip(diagnostics);
   const [initialContent] = useState(() => sourceDocument(initialSource));
   const compositionEndTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const editor = useEditor({
@@ -99,15 +78,15 @@ export function ManuscriptEditor({
       },
       handleDOMEvents: {
         pointerover(_view, event) {
-          if (event.pointerType !== "touch") setHovered(lintTarget(event));
+          if (event.pointerType !== "touch") setTarget(lintTarget(event));
           return false;
         },
         pointerleave(_view, event) {
-          if (event.pointerType !== "touch") setHovered(null);
+          if (event.pointerType !== "touch") setTarget(null);
           return false;
         },
         pointerup(_view, event) {
-          if (event.pointerType === "touch") setHovered(lintTarget(event));
+          if (event.pointerType === "touch") setTarget(lintTarget(event));
           return false;
         },
         compositionstart() {
@@ -154,33 +133,10 @@ export function ManuscriptEditor({
     editor.chain().focus().setTextSelection({ from, to }).scrollIntoView().run();
   }, [editor, selection]);
 
-  const hoveredDiagnostic = diagnostics.find(({ id }) => id === hovered?.id);
-  useEffect(() => {
-    if (hoveredDiagnostic === undefined) return;
-    const clear = () => {
-      setHovered(null);
-    };
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") clear();
-    };
-    window.addEventListener("scroll", clear, true);
-    window.addEventListener("resize", clear);
-    window.addEventListener("keydown", dismiss);
-    return () => {
-      window.removeEventListener("scroll", clear, true);
-      window.removeEventListener("resize", clear);
-      window.removeEventListener("keydown", dismiss);
-    };
-  }, [hoveredDiagnostic]);
-
   return (
     <div className="novel-editor-surface">
       <EditorContent editor={editor} />
-      {hovered && hoveredDiagnostic && (
-        <div className="novel-lint-tooltip" role="tooltip" style={hovered.position}>
-          {hoveredDiagnostic.message}
-        </div>
-      )}
+      {tooltip}
     </div>
   );
 }

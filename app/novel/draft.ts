@@ -1,5 +1,5 @@
 import type { ManuscriptNotation } from "@sushichan044/kg-viewer";
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import type { SetStateAction } from "react";
 
 import type { Banner } from "./banner";
@@ -7,40 +7,57 @@ import type { Banner } from "./banner";
 export type Paper = "a5" | "a6";
 export type Draft = { source: string; notation: ManuscriptNotation; paper: Paper } & Banner;
 
-const storageKey = "novel-page-maker:draft:v1";
-const blank: Draft = {
-  source: "",
-  notation: "pixiv",
-  paper: "a6",
-  title: "",
-  author: "",
-};
+// The source can grow large, so it lives under its own key as plain text. Settings are small and
+// are rewritten far more cheaply when they change on their own.
+const sourceKey = "novel-page-maker:source:v1";
+const settingsKey = "novel-page-maker:settings:v1";
+const legacyKey = "novel-page-maker:draft:v1";
+
+type Settings = Omit<Draft, "source">;
+
+const blankSettings: Settings = { notation: "pixiv", paper: "a6", title: "", author: "" };
+const blank: Draft = { ...blankSettings, source: "" };
+
+const settingsOf = ({ source: _source, ...settings }: Draft): Settings => settings;
+
+function parseSettings(value: unknown): Settings {
+  if (typeof value !== "object" || value === null) return blankSettings;
+  return {
+    notation:
+      "notation" in value && (value.notation === "kakuyomu" || value.notation === "pixiv")
+        ? value.notation
+        : blankSettings.notation,
+    paper:
+      "paper" in value && (value.paper === "a5" || value.paper === "a6")
+        ? value.paper
+        : blankSettings.paper,
+    title: "title" in value && typeof value.title === "string" ? value.title : "",
+    author: "author" in value && typeof value.author === "string" ? value.author : "",
+  };
+}
+
 function restore(): Draft {
   try {
-    const raw = localStorage.getItem(storageKey);
-    if (raw === null) return blank;
-    const value: unknown = JSON.parse(raw);
-    if (
-      typeof value === "object" &&
-      value !== null &&
-      "source" in value &&
-      typeof value.source === "string" &&
-      "notation" in value &&
-      (value.notation === "kakuyomu" || value.notation === "pixiv") &&
-      "paper" in value &&
-      (value.paper === "a5" || value.paper === "a6")
-    )
+    const source = localStorage.getItem(sourceKey);
+    const settings = localStorage.getItem(settingsKey);
+    if (source !== null || settings !== null) {
       return {
-        source: value.source,
-        notation: value.notation,
-        paper: value.paper,
-        title: "title" in value && typeof value.title === "string" ? value.title : "",
-        author: "author" in value && typeof value.author === "string" ? value.author : "",
+        ...parseSettings(settings === null ? null : JSON.parse(settings)),
+        source: source ?? "",
       };
+    }
+    // Drafts saved before the keys were split.
+    const legacy = localStorage.getItem(legacyKey);
+    if (legacy === null) return blank;
+    const value: unknown = JSON.parse(legacy);
+    if (typeof value !== "object" || value === null) return blank;
+    return {
+      ...parseSettings(value),
+      source: "source" in value && typeof value.source === "string" ? value.source : "",
+    };
   } catch {
     return blank;
   }
-  return blank;
 }
 
 // Read once per workspace. Edits are owned by React until the draft is saved.
@@ -61,10 +78,20 @@ export function useDraft() {
     setEdited((previous) => (typeof next === "function" ? next(previous ?? initial) : next));
   };
   const [saveFailed, setSaveFailed] = useState(false);
+  const saved = useRef<{ source?: string; settings?: string }>({});
   const saveDraft = useEffectEvent(() => {
     if (edited === null) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(edited));
+      const settings = JSON.stringify(settingsOf(edited));
+      if (settings !== saved.current.settings) {
+        localStorage.setItem(settingsKey, settings);
+        saved.current.settings = settings;
+      }
+      if (edited.source !== saved.current.source) {
+        localStorage.setItem(sourceKey, edited.source);
+        saved.current.source = edited.source;
+      }
+      localStorage.removeItem(legacyKey);
       setSaveFailed(false);
     } catch {
       setSaveFailed(true);

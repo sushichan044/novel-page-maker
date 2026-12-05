@@ -5,16 +5,15 @@ import { useEffect, useRef, useState } from "react";
 import Eye from "~icons/lucide/eye";
 import ListChecks from "~icons/lucide/list-checks";
 import Pencil from "~icons/lucide/pencil";
-import Settings from "~icons/lucide/settings-2";
 
 import { Assembly } from "./Assembly";
 import { applyCredits, creditLines } from "./banner";
-import { BannerFields } from "./BannerFields";
 import { useDraft } from "./draft";
-import type { Draft } from "./draft";
 import { ManuscriptEditor } from "./Editor";
 import { ExportControls } from "./Export";
 import { useScrollRestoration } from "./scroll";
+import { SettingsMenu } from "./SettingsMenu";
+import type { ManuscriptSettings } from "./SettingsMenu";
 
 import "@sushichan044/kg-viewer/styles.css";
 import "./workspace.css";
@@ -46,6 +45,7 @@ export function Workspace() {
     assembly?.pending === false &&
     assembly.failure === null;
   const diagnostics = current ? output.diagnostics : noDiagnostics;
+  const lastPage = Math.max(0, (output?.composed.layout.pages.length ?? 0) - 1);
   useScrollRestoration(writing, ready);
 
   useEffect(() => {
@@ -73,10 +73,10 @@ export function Workspace() {
     setSelection({ diagnostic });
   }
 
-  function updateSettings(next: Pick<Draft, "paper" | "notation">) {
+  function updateSettings(next: ManuscriptSettings) {
     if (next.notation !== draft.notation) setAssembly(null);
     setPage(0);
-    setDraft({ ...draft, ...next });
+    setDraft((previous) => ({ ...previous, ...next }));
   }
 
   return (
@@ -108,65 +108,45 @@ export function Workspace() {
               <Eye aria-hidden="true" />
             </button>
           </fieldset>
-          <button
-            aria-label="校正"
-            aria-pressed={showLint}
-            data-tip="校正"
-            type="button"
-            onClick={() => {
-              setShowLint(!showLint);
-              setMode("edit");
+          <div className="novel-lint-menu">
+            <button
+              aria-label="校正"
+              aria-expanded={showLint}
+              data-tip="校正"
+              type="button"
+              onClick={() => {
+                setShowLint(!showLint);
+              }}
+            >
+              <ListChecks aria-hidden="true" />
+              {diagnostics.length > 0 && <span className="novel-count">{diagnostics.length}</span>}
+            </button>
+            {showLint && (
+              <aside className="novel-lint-panel" aria-label="校正の指摘">
+                {current && output.proofreadFailure !== null && (
+                  <output>校正を完了できませんでした。</output>
+                )}
+                <DiagnosticList
+                  diagnostics={diagnostics}
+                  onSelect={selectDiagnostic}
+                  emptyMessage={current ? "指摘はありません" : "校正結果はまだありません"}
+                />
+              </aside>
+            )}
+          </div>
+          <SettingsMenu
+            settings={draft}
+            banner={draft}
+            disabled={!ready || exporting}
+            onSettingsChange={updateSettings}
+            onBannerChange={(patch) => {
+              setDraft((previous) => ({ ...previous, ...patch }));
             }}
-          >
-            <ListChecks aria-hidden="true" />
-            {diagnostics.length > 0 && <span className="novel-count">{diagnostics.length}</span>}
-          </button>
-          <details className="novel-settings">
-            <summary aria-label="原稿設定" data-tip="原稿設定">
-              <Settings aria-hidden="true" />
-            </summary>
-            <div className="novel-settings-panel">
-              <label>
-                記法
-                <select
-                  value={draft.notation}
-                  disabled={!ready || exporting}
-                  onChange={(event) => {
-                    const notation = event.currentTarget.value === "pixiv" ? "pixiv" : "kakuyomu";
-                    updateSettings({ notation, paper: draft.paper });
-                  }}
-                >
-                  <option value="kakuyomu">カクヨム</option>
-                  <option value="pixiv">pixiv</option>
-                </select>
-              </label>
-              <label>
-                判型
-                <select
-                  value={draft.paper}
-                  disabled={!ready || exporting}
-                  onChange={(event) => {
-                    const paper = event.currentTarget.value === "a6" ? "a6" : "a5";
-                    updateSettings({ notation: draft.notation, paper });
-                  }}
-                >
-                  <option value="a5">A5</option>
-                  <option value="a6">A6</option>
-                </select>
-              </label>
-              <BannerFields
-                banner={draft}
-                disabled={!ready || exporting}
-                onChange={(patch) => {
-                  setDraft((previous) => ({ ...previous, ...patch }));
-                }}
-              />
-            </div>
-          </details>
+          />
           <ExportControls
             banner={draft}
             output={output}
-            page={Math.min(page, Math.max(0, (output?.composed.layout.pages.length ?? 0) - 1))}
+            page={Math.min(page, lastPage)}
             disabled={!current}
             onBusyChange={setExporting}
           />
@@ -188,18 +168,6 @@ export function Workspace() {
             <div aria-hidden="true" />
           )}
           {saveFailed && <output>原稿を端末に保存できませんでした。</output>}
-          {showLint && (
-            <aside className="novel-lint" aria-label="校正の指摘">
-              {current && output.proofreadFailure !== null && (
-                <output>校正を完了できませんでした。</output>
-              )}
-              <DiagnosticList
-                diagnostics={diagnostics}
-                onSelect={selectDiagnostic}
-                emptyMessage={current ? "指摘はありません" : "校正結果はまだありません"}
-              />
-            </aside>
-          )}
         </section>
         <section className="novel-preview" aria-label="縦書きプレビュー" ref={preview}>
           {showSource && output !== null && (

@@ -14,7 +14,7 @@ import { exportImages } from "./export-images";
 import "@sushichan044/kg-viewer/styles.css";
 import "./workspace.css";
 import { pageAlt } from "./export-page";
-import type { ExportMessage, ExportReply } from "./export-page";
+import type { ExportMessage, ExportReply } from "./export-protocol";
 
 test("alt text follows the page's display range in reading order", () => {
   const text = "　吾輩は猫《ねこ》である。\n　こんにちは。";
@@ -98,18 +98,18 @@ async function captureDarkPixels(
     downloaded = { href: this.href, name: this.download };
   });
   try {
-    await exportImages(
-      {
+    await exportImages({
+      output: {
         composed: result.value,
         diagnostics: [],
         proofreadFailure: null,
         typography: { fontFamily: "serif", fontFaces: [], fontPreset: "mincho", dispose() {} },
       },
-      0,
-      new AbortController().signal,
-      () => {},
+      page: 0,
       banner,
-    );
+      signal: new AbortController().signal,
+      onProgress: () => {},
+    });
     assert(downloaded);
     expect(downloaded.name).toBe("001.png");
     const bitmap = await createImageBitmap(await (await fetch(downloaded.href)).blob());

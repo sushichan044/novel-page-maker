@@ -1,6 +1,6 @@
 import { strToU8, zipSync } from "fflate";
 
-import type { ExportMessage, ExportReply } from "./export-page";
+import type { ExportMessage, ExportReply } from "./export-protocol";
 import { monochromePng } from "./png-encoder";
 
 const entries = new Map<string, Uint8Array>();
