@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
-import type { Node } from "@tiptap/pm/model";
+import type { Fragment, Node } from "@tiptap/pm/model";
 
 export function sourceLines(source: string): string[] {
   return source.split(/\r\n?|\n/u);
@@ -15,9 +15,9 @@ export function sourceDocument(source: string): JSONContent {
   };
 }
 
-export function readSource(doc: Node): string {
+export function readSource(content: Node | Fragment): string {
   const lines: string[] = [];
-  doc.forEach((paragraph) => {
+  content.forEach((paragraph) => {
     const parts: string[] = [];
     paragraph.forEach((node) => {
       parts.push(node.text ?? "\n");

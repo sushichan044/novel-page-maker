@@ -60,6 +60,9 @@ export function ManuscriptEditor({
         "aria-multiline": "true",
         spellcheck: "false",
       },
+      clipboardTextSerializer(slice) {
+        return readSource(slice.content);
+      },
       handlePaste(view, event) {
         const source = event.clipboardData?.getData("text/plain");
         if (source === undefined || source === "") return true;

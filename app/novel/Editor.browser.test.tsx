@@ -58,3 +58,48 @@ test("pastes only plain text and preserves empty paragraphs", async () => {
 
   await expect.poll(() => source).toBe("　前半\n\n　後半\n");
 });
+
+test.each([
+  {
+    name: "the entire manuscript",
+    select: (selection: Selection, element: Element) => {
+      selection.selectAllChildren(element);
+    },
+    expected: "\n　前半\n\n　後半\n\n",
+  },
+  {
+    name: "part of the manuscript",
+    select: (selection: Selection, element: Element) => {
+      const start = element.children[1]?.firstChild;
+      const end = element.children[3]?.firstChild;
+      assert(start);
+      assert(end);
+      selection.setBaseAndExtent(start, 2, end, 2);
+    },
+    expected: "半\n\n　後",
+  },
+])("preserves line breaks when copying $name", async ({ select, expected }) => {
+  const screen = await render(
+    <ManuscriptEditor
+      diagnostics={[]}
+      initialSource={"\n　前半\n\n　後半\n\n"}
+      onSourceChange={() => {}}
+      selection={null}
+    />,
+  );
+
+  const editor = screen.getByRole("textbox", { name: "原稿本文" });
+  await editor.click();
+  const element = editor.element();
+  const selection = window.getSelection();
+  assert(selection);
+  select(selection, element);
+  document.dispatchEvent(new Event("selectionchange"));
+
+  const clipboardData = new DataTransfer();
+  element.dispatchEvent(
+    new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData }),
+  );
+
+  expect(clipboardData.getData("text/plain")).toBe(expected);
+});
