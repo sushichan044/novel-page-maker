@@ -131,7 +131,8 @@ export default defineConfig((env) => ({
     include: [
       "@base-ui/react/menu",
       "@base-ui/react/tooltip",
-      // Excluded packages are served as is, so convert the CommonJS modules that kg-core imports.
+      // Workaround for kg-core 0.15.0: it is excluded above, so convert the CommonJS modules it imports.
+      // Remove these two entries and the kg-core exclusion after upgrading to a release that fixes this.
       "@sushichan044/kg-core > hyphen",
       "@sushichan044/kg-core > hyphen/patterns/en-us.js",
       "@sushichan044/kg-viewer/tiptap",
