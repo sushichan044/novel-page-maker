@@ -1,6 +1,5 @@
 import type { ManuscriptNotation } from "@sushichan044/kg-viewer";
-import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
-import type { SetStateAction } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { Banner } from "./banner";
 
@@ -36,7 +35,10 @@ function parseSettings(value: unknown): Settings {
   };
 }
 
-function restore(): Draft {
+/**
+ * Read the saved draft. Works only in the browser.
+ */
+export function restoreDraft(): Draft {
   try {
     const source = localStorage.getItem(sourceKey);
     const settings = localStorage.getItem(settingsKey);
@@ -60,36 +62,21 @@ function restore(): Draft {
   }
 }
 
-// Read once per workspace. Edits are owned by React until the draft is saved.
-const subscribeToInitialDraft = () => () => {};
-const serverDraft = () => null;
-
-export function useDraft() {
-  const [readBrowserDraft] = useState(() => {
-    let initial: Draft | undefined;
-    return () => (initial ??= restore());
-  });
-  const initial = useSyncExternalStore(subscribeToInitialDraft, readBrowserDraft, serverDraft);
-  const [edited, setEdited] = useState<Draft | null>(null);
-  const draft = edited ?? initial ?? blank;
-  const ready = initial !== null;
-  const setDraft = (next: SetStateAction<Draft>) => {
-    if (initial === null) return;
-    setEdited((previous) => (typeof next === "function" ? next(previous ?? initial) : next));
-  };
+export function useDraft(initial: Draft) {
+  const [draft, setDraft] = useState(initial);
   const [saveFailed, setSaveFailed] = useState(false);
   const saved = useRef<{ source?: string; settings?: string }>({});
   const saveDraft = useEffectEvent(() => {
-    if (edited === null) return;
+    if (draft === initial) return;
     try {
-      const settings = JSON.stringify(settingsOf(edited));
+      const settings = JSON.stringify(settingsOf(draft));
       if (settings !== saved.current.settings) {
         localStorage.setItem(settingsKey, settings);
         saved.current.settings = settings;
       }
-      if (edited.source !== saved.current.source) {
-        localStorage.setItem(sourceKey, edited.source);
-        saved.current.source = edited.source;
+      if (draft.source !== saved.current.source) {
+        localStorage.setItem(sourceKey, draft.source);
+        saved.current.source = draft.source;
       }
       localStorage.removeItem(legacyKey);
       setSaveFailed(false);
@@ -105,7 +92,7 @@ export function useDraft() {
     return () => {
       clearTimeout(timer);
     };
-  }, [edited]);
+  }, [draft]);
 
   useEffect(() => {
     const save = () => {
@@ -117,5 +104,5 @@ export function useDraft() {
     };
   }, []);
 
-  return { draft, setDraft, saveFailed, ready };
+  return { draft, setDraft, saveFailed };
 }

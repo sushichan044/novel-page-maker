@@ -23,10 +23,10 @@ function write(top: number) {
 /**
  * Keep the scroll position of `target` across reloads of the same tab.
  */
-export function useScrollRestoration(target: RefObject<HTMLElement | null>, enabled: boolean) {
+export function useScrollRestoration(target: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const element = target.current;
-    if (!enabled || element === null) return;
+    if (element === null) return;
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -52,5 +52,5 @@ export function useScrollRestoration(target: RefObject<HTMLElement | null>, enab
       element.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", save);
     };
-  }, [enabled, target]);
+  }, [target]);
 }

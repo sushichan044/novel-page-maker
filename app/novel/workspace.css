@@ -18,6 +18,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  /* ボタンの無い読み込み前の枠でも、同じ高さにする。 */
+  min-height: calc(44px + 0.9rem + 1px);
   padding: 0.45rem clamp(0.65rem, 2vw, 1.75rem);
   border-bottom: 1px solid var(--workspace-rule);
   background: #f6f4eb;

@@ -9,6 +9,7 @@ import Pencil from "~icons/lucide/pencil";
 import { applyCredits, creditLines } from "./banner";
 import { compositionSettings } from "./composition-settings";
 import { useDraft } from "./draft";
+import type { Draft } from "./draft";
 import { ManuscriptEditor } from "./Editor";
 import type { ManuscriptEditorHandle } from "./Editor";
 import { ExportControls } from "./Export";
@@ -24,11 +25,26 @@ const noDiagnostics: readonly ManuscriptDiagnostic[] = [];
 const createWorker = () =>
   new Worker(new URL("./assembly.worker.ts", import.meta.url), { type: "module" });
 
-export function Workspace() {
-  const { draft, setDraft, saveFailed, ready } = useDraft();
-  // Null until the restored draft settles, so that it is composed without waiting for the debounce.
-  const [settledSource, setSettledSource] = useState<string | null>(null);
-  const source = settledSource ?? draft.source;
+/**
+ * The frame of the workspace, shown until the saved draft can be read.
+ */
+export function WorkspaceFallback() {
+  return (
+    <main className="novel-workspace" aria-busy="true">
+      <header className="novel-toolbar">
+        <h1>小説ページメーカー</h1>
+      </header>
+      <div className="novel-panes">
+        <div className="novel-writing" />
+        <div className="novel-preview" />
+      </div>
+    </main>
+  );
+}
+
+export function Workspace({ initialDraft }: Readonly<{ initialDraft: Draft }>) {
+  const { draft, setDraft, saveFailed } = useDraft(initialDraft);
+  const [source, setSource] = useState(draft.source);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [showLint, setShowLint] = useState(false);
   const preview = useRef<HTMLElement>(null);
@@ -53,33 +69,30 @@ export function Workspace() {
     output.composed.settings.offsets.document.leading === leading &&
     !pending &&
     failure === null;
-  // The draft is restored after hydration, so the first result can be of the empty manuscript on
-  // the default paper. Showing it would draw the credits on a page of the wrong size.
-  const shown = showSource && output?.composed.parsed.source !== "" ? output : null;
+  const shown = showSource ? output : null;
   const diagnostics = current ? output.diagnostics : noDiagnostics;
   const lastPage = Math.max(0, (output?.composed.layout.pages.length ?? 0) - 1);
-  useScrollRestoration(writing, ready);
+  useScrollRestoration(writing);
 
   useEffect(() => {
-    if (!ready) return;
     const timer = setTimeout(() => {
-      setSettledSource(draft.source);
+      setSource(draft.source);
     }, 250);
     return () => {
       clearTimeout(timer);
     };
-  }, [draft.source, ready]);
+  }, [draft.source]);
 
   const { title, author } = draft;
   useEffect(() => {
-    if (shown === null) return;
+    if (!showSource || output === null) return;
     const pageElement = preview.current?.querySelector<HTMLElement>(
       '.kgv-page[data-page-index="0"]',
     );
     return pageElement
-      ? applyCredits(pageElement, { title, author }, shown.typography.fontPreset)
+      ? applyCredits(pageElement, { title, author }, output.typography.fontPreset)
       : undefined;
-  }, [author, shown, title]);
+  }, [author, output, showSource, title]);
 
   function selectDiagnostic(diagnostic: ManuscriptDiagnostic) {
     // The editor cannot take focus while the preview hides it on narrow screens.
@@ -153,7 +166,7 @@ export function Workspace() {
           <SettingsMenu
             settings={draft}
             banner={draft}
-            disabled={!ready || exporting}
+            disabled={exporting}
             onSettingsChange={updateSettings}
             onBannerChange={(patch) => {
               setDraft((previous) => ({ ...previous, ...patch }));
@@ -170,37 +183,30 @@ export function Workspace() {
       </header>
       <div className="novel-panes">
         <section className="novel-writing" aria-label="編集" ref={writing}>
-          {ready ? (
-            <ManuscriptEditor
-              initialSource={draft.source}
-              initialNotation={draft.notation}
-              onSourceChange={(text) => {
-                setDraft((previous) => ({ ...previous, source: text }));
-              }}
-              results={results}
-              ref={editor}
-            />
-          ) : (
-            <div aria-hidden="true" />
-          )}
+          <ManuscriptEditor
+            initialSource={draft.source}
+            initialNotation={draft.notation}
+            onSourceChange={(text) => {
+              setDraft((previous) => ({ ...previous, source: text }));
+            }}
+            results={results}
+            ref={editor}
+          />
           {saveFailed && <output>原稿を端末に保存できませんでした。</output>}
         </section>
         <section className="novel-preview" aria-label="縦書きプレビュー" ref={preview}>
-          {/* The paper and the zoom are unknown until the draft is restored. */}
-          {ready && (
-            <NovelViewer
-              className={current || shown === null ? undefined : "novel-preview-stale"}
-              composed={shown?.composed ?? null}
-              settings={settings}
-              typography={shown?.typography}
-              diagnostics={diagnostics}
-              fit
-              showGrid={false}
-              onViewEvent={(event) => {
-                setPage(event.page);
-              }}
-            />
-          )}
+          <NovelViewer
+            className={current || shown === null ? undefined : "novel-preview-stale"}
+            composed={shown?.composed ?? null}
+            settings={settings}
+            typography={shown?.typography}
+            diagnostics={diagnostics}
+            fit
+            showGrid={false}
+            onViewEvent={(event) => {
+              setPage(event.page);
+            }}
+          />
           {showSource &&
             !current &&
             (failure ? (
