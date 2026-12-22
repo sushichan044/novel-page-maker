@@ -15,7 +15,6 @@ import { Preview } from "../novel/Preview";
 import { keepScrollPosition } from "../novel/scroll";
 import { SettingsMenu } from "../novel/SettingsMenu";
 import type { ManuscriptSettings } from "../novel/SettingsMenu";
-import { useSettledValue } from "../novel/settled-value";
 import { WorkspaceFrame } from "../novel/WorkspaceFrame";
 import type { WorkspaceMode } from "../novel/WorkspaceFrame";
 import type { Route } from "./+types/_index";
@@ -37,11 +36,9 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
   const [exporting, startExport] = useTransition();
   const editor = useRef<ManuscriptEditorHandle>(null);
 
-  // Composing on every keystroke, even deferred, makes typing in a long draft noticeably slower.
-  const source = useSettledValue(draft.source, 250);
   const settings = compositionSettings(draft.paper, creditLines(draft));
   const { output, pending, failure, retry, results } = useManuscript({
-    source,
+    source: draft.source,
     notation: draft.notation,
     settings,
     worker: createWorker,
@@ -49,8 +46,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
 
   const empty = draft.source.trim() === "";
   const upToDate =
-    source === draft.source &&
-    output?.composed.parsed.source === source &&
+    output?.composed.parsed.source === draft.source &&
     output.composed.settings.appearance.paperSize === settings.appearance.paperSize &&
     output.composed.settings.offsets.document.leading === settings.offsets.document.leading &&
     !pending &&
