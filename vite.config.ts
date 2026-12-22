@@ -127,14 +127,11 @@ export default defineConfig((env) => ({
   worker: { format: "es" },
   optimizeDeps: {
     // Keep the kg font URLs and HarfBuzz WASM relative to their original modules.
-    exclude: ["@sushichan044/kg-core", "@sushichan044/kg-viewer", "harfbuzzjs"],
+    exclude: ["@sushichan044/kg-viewer", "harfbuzzjs"],
     include: [
       "@base-ui/react/menu",
-      "@base-ui/react/tooltip",
-      // Workaround for kg-core 0.15.0: it is excluded above, so convert the CommonJS modules it imports.
-      // Remove these two entries and the kg-core exclusion after upgrading to a release that fixes this.
-      "@sushichan044/kg-core > hyphen",
-      "@sushichan044/kg-core > hyphen/patterns/en-us.js",
+      "@sushichan044/kg-core",
+      "@sushichan044/kg-viewer > @base-ui/react/tooltip",
       "@sushichan044/kg-viewer/tiptap",
       "@tiptap/react",
       "@tiptap/starter-kit",
