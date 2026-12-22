@@ -18,6 +18,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  /* ボタンの無い読み込み前の枠でも、同じ高さにする。 */
+  min-height: calc(44px + 0.9rem + 1px);
   padding: 0.45rem clamp(0.65rem, 2vw, 1.75rem);
   border-bottom: 1px solid var(--workspace-rule);
   background: #f6f4eb;
@@ -172,17 +174,20 @@
   background: var(--kgv-surface);
   border-inline-start: 1px solid var(--workspace-rule);
 }
-.novel-preview > .kgv-viewer {
+.novel-preview-content {
+  display: contents;
+}
+.novel-preview .kgv-viewer {
   min-height: 0;
   min-width: 0;
 }
 /* 組版中は、ページの色は変えずに文字だけを薄くする。 */
-.novel-preview > .kgv-viewer.novel-preview-stale {
+.novel-preview .kgv-viewer.novel-preview-stale {
   --kgv-text: color-mix(in srgb, #000 42%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .novel-preview > .kgv-viewer {
+  .novel-preview .kgv-viewer {
     transition: color 150ms ease-out;
   }
 }

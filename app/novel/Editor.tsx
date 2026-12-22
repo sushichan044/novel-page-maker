@@ -76,7 +76,6 @@ export function ManuscriptEditor({
     extensions,
     content: initialContent,
     autofocus: initialSource === "" ? "start" : false,
-    immediatelyRender: false,
     shouldRerenderOnTransaction: false,
     editorProps: {
       attributes: {
@@ -93,10 +92,10 @@ export function ManuscriptEditor({
     ref,
     () => ({
       selectDiagnostic: (id) => {
-        editor?.chain().focus().selectManuscriptDiagnostic(id).run();
+        editor.chain().focus().selectManuscriptDiagnostic(id).run();
       },
       setNotation: (notation) => {
-        editor?.commands.setManuscriptNotation(notation);
+        editor.commands.setManuscriptNotation(notation);
       },
     }),
     [editor],
