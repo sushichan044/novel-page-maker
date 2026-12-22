@@ -174,17 +174,20 @@
   background: var(--kgv-surface);
   border-inline-start: 1px solid var(--workspace-rule);
 }
-.novel-preview > .kgv-viewer {
+.novel-preview-content {
+  display: contents;
+}
+.novel-preview .kgv-viewer {
   min-height: 0;
   min-width: 0;
 }
 /* 組版中は、ページの色は変えずに文字だけを薄くする。 */
-.novel-preview > .kgv-viewer.novel-preview-stale {
+.novel-preview .kgv-viewer.novel-preview-stale {
   --kgv-text: color-mix(in srgb, #000 42%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .novel-preview > .kgv-viewer {
+  .novel-preview .kgv-viewer {
     transition: color 150ms ease-out;
   }
 }

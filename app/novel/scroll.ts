@@ -1,6 +1,3 @@
-import { useEffect } from "react";
-import type { RefObject } from "react";
-
 const storageKey = "novel-page-maker:editor-scroll:v1";
 
 function read(): number {
@@ -21,36 +18,29 @@ function write(top: number) {
 }
 
 /**
- * Keep the scroll position of `target` across reloads of the same tab.
+ * A ref callback that keeps the scroll position of the element across reloads of the same tab.
  */
-export function useScrollRestoration(target: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const element = target.current;
-    if (element === null) return;
+export function keepScrollPosition(element: HTMLElement) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const listeners = new AbortController();
+  const save = () => {
+    write(element.scrollTop);
+  };
+  const onScroll = () => {
+    clearTimeout(timer);
+    timer = setTimeout(save, 250);
+  };
 
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const save = () => {
-      write(element.scrollTop);
-    };
-    const onScroll = () => {
-      clearTimeout(timer);
-      timer = setTimeout(save, 250);
-    };
+  // Line heights change when fonts load, so restore after they are ready.
+  void document.fonts.ready.then(() => {
+    if (listeners.signal.aborted) return;
+    element.scrollTop = read();
+    element.addEventListener("scroll", onScroll, { passive: true, signal: listeners.signal });
+    window.addEventListener("pagehide", save, { signal: listeners.signal });
+  });
 
-    // Line heights change when fonts load, so restore after they are ready.
-    void document.fonts.ready.then(() => {
-      if (cancelled) return;
-      element.scrollTop = read();
-      element.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("pagehide", save);
-    });
-
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-      element.removeEventListener("scroll", onScroll);
-      window.removeEventListener("pagehide", save);
-    };
-  }, [target]);
+  return () => {
+    clearTimeout(timer);
+    listeners.abort();
+  };
 }

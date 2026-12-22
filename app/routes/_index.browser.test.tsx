@@ -1,12 +1,12 @@
 import { expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 
-import { Workspace } from "./Workspace";
+import Home from "./_index";
 
 test("previews the restored draft on its own paper", async () => {
   const screen = await render(
-    <Workspace
-      initialDraft={{
+    <Home
+      loaderData={{
         source: "本文です。",
         notation: "pixiv",
         paper: "a5",
