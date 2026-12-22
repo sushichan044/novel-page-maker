@@ -7,8 +7,8 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
-    "@sushichan044/kg-core": "0.14.0",
-    "@sushichan044/kg-viewer": "0.14.0",
+    "@sushichan044/kg-core": "0.15.0",
+    "@sushichan044/kg-viewer": "0.15.0",
     "@tiptap/core": "3.35.1",
     "@tiptap/pm": "3.35.1",
     "@tiptap/react": "3.35.1",

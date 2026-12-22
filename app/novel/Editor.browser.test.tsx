@@ -1,49 +1,71 @@
-import { parseManuscript } from "@sushichan044/kg-core";
-import { createDefaultProofreadingRules, proofreadManuscript } from "@sushichan044/kg-core/lint";
+import { NovelCompositionSettings } from "@sushichan044/kg-core";
+import { useManuscript } from "@sushichan044/kg-viewer";
+import { useRef } from "react";
 import { assert, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser/context";
 import { render } from "vitest-browser-react";
 
 import { ManuscriptEditor } from "./Editor";
+import type { ManuscriptEditorHandle } from "./Editor";
 
-test("maps kg diagnostics across blank paragraphs and UTF-16 emoji", async () => {
-  const source = "　😀です。\n\n修正する。";
-  const parsed = parseManuscript(source);
-  assert(parsed.ok);
-  const report = proofreadManuscript(parsed.value, { rules: createDefaultProofreadingRules() });
-  assert(report.ok);
-  const diagnostic = report.value.find(({ range }) => range.source.start === source.indexOf("修"));
-  assert(diagnostic);
+const ignoreSource = () => {};
 
-  const screen = await render(
-    <ManuscriptEditor
-      diagnostics={report.value}
-      initialSource={source}
-      onSourceChange={() => {}}
-      selection={{ diagnostic }}
-    />,
+function ProofreadEditor({
+  source,
+  onSourceChange = ignoreSource,
+}: {
+  source: string;
+  onSourceChange?: (source: string) => void;
+}) {
+  const editor = useRef<ManuscriptEditorHandle>(null);
+  const { output, results } = useManuscript({
+    source,
+    notation: "pixiv",
+    settings: NovelCompositionSettings.defaults,
+  });
+
+  return (
+    <>
+      {output?.diagnostics.map(({ id, message }) => (
+        <button key={id} type="button" onClick={() => editor.current?.selectDiagnostic(id)}>
+          {message}
+        </button>
+      ))}
+      <ManuscriptEditor
+        initialSource={source}
+        onSourceChange={onSourceChange}
+        ref={editor}
+        results={results}
+      />
+    </>
   );
+}
 
+test("shows kg diagnostics across blank paragraphs and UTF-16 emoji", async () => {
+  const screen = await render(<ProofreadEditor source={"　😀です。\n\n修正する。"} />);
   const editor = screen.getByRole("textbox", { name: "原稿本文" });
-  await expect
-    .element(editor.getByText("修", { exact: true }))
-    .toHaveClass("manuscript-lint-error");
+  const marked = editor.getByText("修", { exact: true });
+
+  await expect.element(marked).toHaveAttribute("data-diagnostic-severity", "error");
+  const select = screen.getByRole("button");
+  const message = select.element().textContent;
+  await select.click();
   await expect.poll(() => window.getSelection()?.toString()).toBe("修");
-  await editor.getByText("修", { exact: true }).hover();
-  await expect.element(screen.getByRole("tooltip")).toHaveTextContent(diagnostic.message);
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+  await marked.hover();
+  await expect.element(screen.getByRole("tooltip").getByText(message)).toBeVisible();
+  await userEvent.keyboard("{Escape}");
   await expect.element(screen.getByRole("tooltip")).not.toBeInTheDocument();
 });
 
 test("pastes only plain text and preserves empty paragraphs", async () => {
   let source = "";
   const screen = await render(
-    <ManuscriptEditor
-      diagnostics={[]}
-      initialSource=""
+    <ProofreadEditor
+      source=""
       onSourceChange={(value) => {
         source = value;
       }}
-      selection={null}
     />,
   );
 
@@ -79,14 +101,7 @@ test.each([
     expected: "半\n\n　後",
   },
 ])("preserves line breaks when copying $name", async ({ select, expected }) => {
-  const screen = await render(
-    <ManuscriptEditor
-      diagnostics={[]}
-      initialSource={"\n　前半\n\n　後半\n\n"}
-      onSourceChange={() => {}}
-      selection={null}
-    />,
-  );
+  const screen = await render(<ProofreadEditor source={"\n　前半\n\n　後半\n\n"} />);
 
   const editor = screen.getByRole("textbox", { name: "原稿本文" });
   await editor.click();
