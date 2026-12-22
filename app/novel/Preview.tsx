@@ -1,12 +1,10 @@
-import type { ManuscriptDiagnostic, NovelCompositionSettings } from "@sushichan044/kg-core";
+import type { NovelCompositionSettings } from "@sushichan044/kg-core";
 import { NovelViewer } from "@sushichan044/kg-viewer";
 import type { ManuscriptOutput } from "@sushichan044/kg-viewer";
 import { useLayoutEffect, useRef } from "react";
 
 import { applyCredits } from "./banner";
 import type { Banner } from "./banner";
-
-const noDiagnostics: readonly ManuscriptDiagnostic[] = [];
 
 type PreviewProps = Readonly<{
   /**
@@ -38,7 +36,7 @@ export function Preview({ output, settings, banner, state, onRetry, onPageChange
         composed={output?.composed ?? null}
         settings={settings}
         typography={output?.typography}
-        diagnostics={state === "current" ? output?.diagnostics : noDiagnostics}
+        diagnostics={output?.diagnostics}
         fit
         showGrid={false}
         onViewEvent={(event) => {
