@@ -36,10 +36,11 @@ export function Workspace() {
   const [exporting, setExporting] = useState(false);
   const showSource = draft.source.trim().length > 0;
   const leading = creditLines(draft);
+  const settings = compositionSettings(draft.paper, leading);
   const { output, pending, failure, retry, results } = useManuscript({
     source,
     notation: draft.notation,
-    settings: compositionSettings(draft.paper, leading),
+    settings,
     worker: createWorker,
   });
   const current =
@@ -50,6 +51,7 @@ export function Workspace() {
     output.composed.settings.offsets.document.leading === leading &&
     !pending &&
     failure === null;
+  const shown = showSource ? output : null;
   const diagnostics = current ? output.diagnostics : noDiagnostics;
   const lastPage = Math.max(0, (output?.composed.layout.pages.length ?? 0) - 1);
   useScrollRestoration(writing, ready);
@@ -84,6 +86,7 @@ export function Workspace() {
 
   function updateSettings(next: ManuscriptSettings) {
     setPage(0);
+    editor.current?.setNotation(next.notation);
     setDraft((previous) => ({ ...previous, ...next }));
   }
 
@@ -165,6 +168,7 @@ export function Workspace() {
           {ready ? (
             <ManuscriptEditor
               initialSource={draft.source}
+              initialNotation={draft.notation}
               onSourceChange={(text) => {
                 setDraft((previous) => ({ ...previous, source: text }));
               }}
@@ -177,24 +181,18 @@ export function Workspace() {
           {saveFailed && <output>原稿を端末に保存できませんでした。</output>}
         </section>
         <section className="novel-preview" aria-label="縦書きプレビュー" ref={preview}>
-          {showSource && output !== null && (
-            <NovelViewer
-              className={current ? undefined : "novel-preview-stale"}
-              composed={output.composed}
-              typography={output.typography}
-              diagnostics={diagnostics}
-              fit
-              showGrid={false}
-              onViewEvent={(event) => {
-                setPage(event.page);
-              }}
-            />
-          )}
-          {(!showSource || output === null) && (
-            <div className="novel-empty-viewport" aria-hidden="true">
-              <div className="novel-empty-page" data-paper={draft.paper} />
-            </div>
-          )}
+          <NovelViewer
+            className={current || shown === null ? undefined : "novel-preview-stale"}
+            composed={shown?.composed ?? null}
+            settings={settings}
+            typography={shown?.typography}
+            diagnostics={diagnostics}
+            fit
+            showGrid={false}
+            onViewEvent={(event) => {
+              setPage(event.page);
+            }}
+          />
           {showSource &&
             !current &&
             (failure ? (

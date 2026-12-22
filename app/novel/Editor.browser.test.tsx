@@ -1,6 +1,7 @@
 import { NovelCompositionSettings } from "@sushichan044/kg-core";
 import { useManuscript } from "@sushichan044/kg-viewer";
-import { useRef } from "react";
+import { createRef, useState } from "react";
+import type { RefObject } from "react";
 import { assert, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser/context";
 import { render } from "vitest-browser-react";
@@ -13,11 +14,14 @@ const ignoreSource = () => {};
 function ProofreadEditor({
   source,
   onSourceChange = ignoreSource,
+  editorRef: givenRef,
 }: {
   source: string;
   onSourceChange?: (source: string) => void;
+  editorRef?: RefObject<ManuscriptEditorHandle | null>;
 }) {
-  const editor = useRef<ManuscriptEditorHandle>(null);
+  const [ownRef] = useState(() => createRef<ManuscriptEditorHandle>());
+  const editorRef = givenRef ?? ownRef;
   const { output, results } = useManuscript({
     source,
     notation: "pixiv",
@@ -27,14 +31,15 @@ function ProofreadEditor({
   return (
     <>
       {output?.diagnostics.map(({ id, message }) => (
-        <button key={id} type="button" onClick={() => editor.current?.selectDiagnostic(id)}>
+        <button key={id} type="button" onClick={() => editorRef.current?.selectDiagnostic(id)}>
           {message}
         </button>
       ))}
       <ManuscriptEditor
         initialSource={source}
+        initialNotation="pixiv"
         onSourceChange={onSourceChange}
-        ref={editor}
+        ref={editorRef}
         results={results}
       />
     </>
@@ -117,4 +122,27 @@ test.each([
   );
 
   expect(clipboardData.getData("text/plain")).toBe(expected);
+});
+
+test("writes ruby in the notation of the manuscript after it is switched", async () => {
+  let source = "";
+  const editorRef = createRef<ManuscriptEditorHandle>();
+  const screen = await render(
+    <ProofreadEditor
+      source=""
+      onSourceChange={(value) => {
+        source = value;
+      }}
+      editorRef={editorRef}
+    />,
+  );
+  await screen.getByRole("textbox", { name: "原稿本文" }).click();
+
+  await userEvent.keyboard("山脈{Control>}{Alt>}r{/Alt}{/Control}さんみゃく{Enter}");
+  await expect.poll(() => source).toBe("[[rb:山脈 > さんみゃく]]");
+
+  assert(editorRef.current);
+  editorRef.current.setNotation("kakuyomu");
+  await userEvent.keyboard("{Enter}河川{Control>}{Alt>}r{/Alt}{/Control}かせん{Enter}");
+  await expect.poll(() => source).toBe("[[rb:山脈 > さんみゃく]]\n　｜河川《かせん》");
 });

@@ -135,6 +135,8 @@
   flex: 1;
   width: 100%;
   padding: clamp(1.25rem, 4vw, 3.5rem);
+  /* 行番号を置く幅を残す。 */
+  padding-inline-start: max(3em, clamp(1.25rem, 4vw, 3.5rem));
   font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
   font-size: 1.06rem;
   line-height: 2;
@@ -173,30 +175,6 @@
 .novel-preview > .kgv-viewer {
   min-height: 0;
   min-width: 0;
-}
-/* NovelViewer の .kgv-viewport と同じ余白とスクロールバーの領域を持たせ、
-   最初の入力で表示が切り替わってもページが動かないようにする。
-   container-type: size の cq 単位は padding を除いた内容領域を基準にする。 */
-.novel-empty-viewport {
-  box-sizing: border-box;
-  display: grid;
-  container-type: size;
-  min-width: 0;
-  min-height: 0;
-  block-size: 100%;
-  overflow: auto;
-  padding: var(--kgv-padding);
-}
-.novel-empty-page {
-  --empty-page-ratio: 148 / 210;
-  place-self: center;
-  aspect-ratio: var(--empty-page-ratio);
-  width: min(100cqw, 100cqh * var(--empty-page-ratio));
-  background: white;
-  border: 1px solid var(--workspace-rule);
-}
-.novel-empty-page[data-paper="a6"] {
-  --empty-page-ratio: 105 / 148;
 }
 /* 組版中は、ページの色は変えずに文字だけを薄くする。 */
 .novel-preview > .kgv-viewer.novel-preview-stale {
@@ -300,7 +278,6 @@
 
 /* スクロールバーは表示したまま、トラックを透明にして溝(gutter)を見せない。 */
 .novel-writing,
-.novel-empty-viewport,
 .novel-preview .kgv-viewport {
   scrollbar-gutter: stable;
   scrollbar-width: thin;

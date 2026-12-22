@@ -1,8 +1,11 @@
 import { DiagnosticPopover } from "@sushichan044/kg-viewer";
-import type { ManuscriptResults } from "@sushichan044/kg-viewer";
+import type { ManuscriptNotation as Notation, ManuscriptResults } from "@sushichan044/kg-viewer";
 import {
+  LineNumbers,
   ManuscriptDiagnostics,
+  ManuscriptNotation,
   ManuscriptUpdate,
+  ParagraphIndent,
   PlainText,
   toManuscriptContent,
 } from "@sushichan044/kg-viewer/tiptap";
@@ -34,10 +37,12 @@ export type ManuscriptEditorHandle = Readonly<{
    * Selects the text of the diagnostic and scrolls to it.
    */
   selectDiagnostic: (id: string) => void;
+  setNotation: (notation: Notation) => void;
 }>;
 
 type ManuscriptEditorProps = Readonly<{
   initialSource: string;
+  initialNotation: Notation;
   /**
    * Read once, when the editor is created.
    */
@@ -51,6 +56,7 @@ type ManuscriptEditorProps = Readonly<{
 
 export function ManuscriptEditor({
   initialSource,
+  initialNotation,
   onSourceChange,
   results,
   ref,
@@ -59,6 +65,9 @@ export function ManuscriptEditor({
   const [extensions] = useState(() => [
     starterKit,
     PlainText,
+    LineNumbers,
+    ParagraphIndent,
+    ManuscriptNotation.configure({ notation: initialNotation, dimMarkers: true }),
     ManuscriptUpdate.configure({ onSourceChange }),
     ManuscriptDiagnostics.configure({ results, onHover: setHovered }),
   ]);
@@ -85,6 +94,9 @@ export function ManuscriptEditor({
     () => ({
       selectDiagnostic: (id) => {
         editor?.chain().focus().selectManuscriptDiagnostic(id).run();
+      },
+      setNotation: (notation) => {
+        editor?.commands.setManuscriptNotation(notation);
       },
     }),
     [editor],
