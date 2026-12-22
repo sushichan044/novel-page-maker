@@ -26,7 +26,9 @@ const createWorker = () =>
 
 export function Workspace() {
   const { draft, setDraft, saveFailed, ready } = useDraft();
-  const [source, setSource] = useState(draft.source);
+  // Null until the restored draft settles, so that it is composed without waiting for the debounce.
+  const [settledSource, setSettledSource] = useState<string | null>(null);
+  const source = settledSource ?? draft.source;
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [showLint, setShowLint] = useState(false);
   const preview = useRef<HTMLElement>(null);
@@ -51,30 +53,33 @@ export function Workspace() {
     output.composed.settings.offsets.document.leading === leading &&
     !pending &&
     failure === null;
-  const shown = showSource ? output : null;
+  // The draft is restored after hydration, so the first result can be of the empty manuscript on
+  // the default paper. Showing it would draw the credits on a page of the wrong size.
+  const shown = showSource && output?.composed.parsed.source !== "" ? output : null;
   const diagnostics = current ? output.diagnostics : noDiagnostics;
   const lastPage = Math.max(0, (output?.composed.layout.pages.length ?? 0) - 1);
   useScrollRestoration(writing, ready);
 
   useEffect(() => {
+    if (!ready) return;
     const timer = setTimeout(() => {
-      setSource(draft.source);
+      setSettledSource(draft.source);
     }, 250);
     return () => {
       clearTimeout(timer);
     };
-  }, [draft.source]);
+  }, [draft.source, ready]);
 
   const { title, author } = draft;
   useEffect(() => {
-    if (!showSource || output === null) return;
+    if (shown === null) return;
     const pageElement = preview.current?.querySelector<HTMLElement>(
       '.kgv-page[data-page-index="0"]',
     );
     return pageElement
-      ? applyCredits(pageElement, { title, author }, output.typography.fontPreset)
+      ? applyCredits(pageElement, { title, author }, shown.typography.fontPreset)
       : undefined;
-  }, [author, output, showSource, title]);
+  }, [author, shown, title]);
 
   function selectDiagnostic(diagnostic: ManuscriptDiagnostic) {
     // The editor cannot take focus while the preview hides it on narrow screens.
@@ -181,18 +186,21 @@ export function Workspace() {
           {saveFailed && <output>原稿を端末に保存できませんでした。</output>}
         </section>
         <section className="novel-preview" aria-label="縦書きプレビュー" ref={preview}>
-          <NovelViewer
-            className={current || shown === null ? undefined : "novel-preview-stale"}
-            composed={shown?.composed ?? null}
-            settings={settings}
-            typography={shown?.typography}
-            diagnostics={diagnostics}
-            fit
-            showGrid={false}
-            onViewEvent={(event) => {
-              setPage(event.page);
-            }}
-          />
+          {/* The paper and the zoom are unknown until the draft is restored. */}
+          {ready && (
+            <NovelViewer
+              className={current || shown === null ? undefined : "novel-preview-stale"}
+              composed={shown?.composed ?? null}
+              settings={settings}
+              typography={shown?.typography}
+              diagnostics={diagnostics}
+              fit
+              showGrid={false}
+              onViewEvent={(event) => {
+                setPage(event.page);
+              }}
+            />
+          )}
           {showSource &&
             !current &&
             (failure ? (
