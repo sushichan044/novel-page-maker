@@ -217,11 +217,11 @@ importers:
         specifier: 1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sushichan044/kg-core':
-        specifier: 0.14.0
-        version: 0.14.0(typescript@7.0.2)
+        specifier: 0.15.0
+        version: 0.15.0(typescript@7.0.2)
       '@sushichan044/kg-viewer':
-        specifier: 0.14.0
-        version: 0.14.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
+        specifier: 0.15.0
+        version: 0.15.0(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -1184,17 +1184,24 @@ packages:
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
 
-  '@sushichan044/kg-core@0.14.0':
-    resolution: {integrity: sha512-rMMKWcbnT3pKXkwMS1KIGE4cPWlRgHDHYzt13k6Zt/Pls7WobNSNfZ3dYstF3aEy1q4STDQiXgBra0Jl/jwpwQ==}
+  '@sushichan044/kg-core@0.15.0':
+    resolution: {integrity: sha512-HG5k8487MJ/x4+K/wQe1ApK0gdfK8ipIzdAVZZzpNvUCwkr9mhPI79QjldegfC+Zj+2vqGEqIm63qE4wI81LqQ==}
     engines: {node: '>=22.12.0'}
 
-  '@sushichan044/kg-viewer@0.14.0':
-    resolution: {integrity: sha512-rYZbVY/MSwwDG3ydbJC7WRqd/VnwIAnh1qQ6zKJACewuxjMS+cXkoE9m7JwIUW9R825VMBP2mCYMbaMJftXOwg==}
+  '@sushichan044/kg-viewer@0.15.0':
+    resolution: {integrity: sha512-/wdbKwdMPVi4DYL32grF7ca0IHGWqLz5Otcc6+syhJ/siHGdcddSGJRy/xDX0c1x2jCAcQXEKL/uQyi0r5RjSQ==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
+      '@tiptap/core': ^3.35.0
+      '@tiptap/pm': ^3.35.0
       '@types/react': ^19.2.0
       react: ^19.2.0
       react-dom: ^19.2.0
+    peerDependenciesMeta:
+      '@tiptap/core':
+        optional: true
+      '@tiptap/pm':
+        optional: true
 
   '@svgr/babel-plugin-add-jsx-attribute@8.0.0':
     resolution: {integrity: sha512-b9MIk7yhdS1pMCZM8VeNfUlSKVRhsHZNMl5O9SfaX0l0t5wjdgu4IDzGB8bpnGBBOjGST3rRFVsaaEtI4W6f7g==}
@@ -2139,6 +2146,9 @@ packages:
   hono@5.0.0-rc.1:
     resolution: {integrity: sha512-vTcfU9yAggXh/+ZSi8zpYbzYDubCgFnSt8d5afCAlgkd38dyYb3CVtOh8YWhS65NkEqBseCsTj/P8mceJ+7KNA==}
     engines: {node: '>=22.12.0'}
+
+  hyphen@1.14.1:
+    resolution: {integrity: sha512-kvL8xYl5QMTh+LwohVN72ciOxC0OEV79IPdJSTwEXok9y9QHebXGdFgrED4sWfiax/ODx++CAMk3hMy4XPJPOw==}
 
   import-fresh@3.3.1:
     resolution: {integrity: sha512-TR3KfrTZTYLPB6jUjfx6MF9WcWrHL9su5TObK4ZkYgBdWKPOFoSoQIdEuTuR82pmtxH2spWG9h6etwfr1pLBqQ==}
@@ -3483,21 +3493,25 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@sushichan044/kg-core@0.14.0(typescript@7.0.2)':
+  '@sushichan044/kg-core@0.15.0(typescript@7.0.2)':
     dependencies:
       get-east-asian-width: 1.7.0
+      hyphen: 1.14.1
       valibot: 1.5.0(typescript@7.0.2)
     transitivePeerDependencies:
       - typescript
 
-  '@sushichan044/kg-viewer@0.14.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
+  '@sushichan044/kg-viewer@0.15.0(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@7.0.2)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@sushichan044/kg-core': 0.14.0(typescript@7.0.2)
+      '@sushichan044/kg-core': 0.15.0(typescript@7.0.2)
       '@types/react': 19.3.3
       harfbuzzjs: 1.6.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
+    optionalDependencies:
+      '@tiptap/core': 3.35.1(@tiptap/pm@3.35.1)
+      '@tiptap/pm': 3.35.1
     transitivePeerDependencies:
       - '@date-fns/tz'
       - date-fns
@@ -4252,6 +4266,8 @@ snapshots:
   harfbuzzjs@1.6.3: {}
 
   hono@5.0.0-rc.1: {}
+
+  hyphen@1.14.1: {}
 
   import-fresh@3.3.1:
     dependencies:

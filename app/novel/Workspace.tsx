@@ -1,15 +1,16 @@
 import type { ManuscriptDiagnostic } from "@sushichan044/kg-core";
-import { DiagnosticList, NovelViewer } from "@sushichan044/kg-viewer";
-import type { ManuscriptState } from "@sushichan044/kg-viewer";
+import { DiagnosticList, NovelViewer, useManuscript } from "@sushichan044/kg-viewer";
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Eye from "~icons/lucide/eye";
 import ListChecks from "~icons/lucide/list-checks";
 import Pencil from "~icons/lucide/pencil";
 
-import { Assembly } from "./Assembly";
 import { applyCredits, creditLines } from "./banner";
+import { compositionSettings } from "./composition-settings";
 import { useDraft } from "./draft";
 import { ManuscriptEditor } from "./Editor";
+import type { ManuscriptEditorHandle } from "./Editor";
 import { ExportControls } from "./Export";
 import { useScrollRestoration } from "./scroll";
 import { SettingsMenu } from "./SettingsMenu";
@@ -20,30 +21,35 @@ import "./workspace.css";
 
 const noDiagnostics: readonly ManuscriptDiagnostic[] = [];
 
+const createWorker = () =>
+  new Worker(new URL("./assembly.worker.ts", import.meta.url), { type: "module" });
+
 export function Workspace() {
   const { draft, setDraft, saveFailed, ready } = useDraft();
   const [source, setSource] = useState(draft.source);
-  const [assembly, setAssembly] = useState<ManuscriptState | null>(null);
   const [mode, setMode] = useState<"edit" | "preview">("edit");
   const [showLint, setShowLint] = useState(false);
-  const [selection, setSelection] = useState<{ diagnostic: ManuscriptDiagnostic } | null>(null);
   const preview = useRef<HTMLElement>(null);
   const writing = useRef<HTMLElement>(null);
+  const editor = useRef<ManuscriptEditorHandle>(null);
   const [page, setPage] = useState(0);
-  const [composing, setComposing] = useState(false);
   const [exporting, setExporting] = useState(false);
   const showSource = draft.source.trim().length > 0;
   const leading = creditLines(draft);
-  const output = assembly?.output ?? null;
+  const { output, pending, failure, retry, results } = useManuscript({
+    source,
+    notation: draft.notation,
+    settings: compositionSettings(draft.paper, leading),
+    worker: createWorker,
+  });
   const current =
-    !composing &&
     showSource &&
     source === draft.source &&
     output?.composed.parsed.source === source &&
     output.composed.settings.appearance.paperSize === draft.paper &&
     output.composed.settings.offsets.document.leading === leading &&
-    assembly?.pending === false &&
-    assembly.failure === null;
+    !pending &&
+    failure === null;
   const diagnostics = current ? output.diagnostics : noDiagnostics;
   const lastPage = Math.max(0, (output?.composed.layout.pages.length ?? 0) - 1);
   useScrollRestoration(writing, ready);
@@ -69,12 +75,14 @@ export function Workspace() {
   }, [author, output, showSource, title]);
 
   function selectDiagnostic(diagnostic: ManuscriptDiagnostic) {
-    setMode("edit");
-    setSelection({ diagnostic });
+    // The editor cannot take focus while the preview hides it on narrow screens.
+    flushSync(() => {
+      setMode("edit");
+    });
+    editor.current?.selectDiagnostic(diagnostic.id);
   }
 
   function updateSettings(next: ManuscriptSettings) {
-    if (next.notation !== draft.notation) setAssembly(null);
     setPage(0);
     setDraft((previous) => ({ ...previous, ...next }));
   }
@@ -160,9 +168,8 @@ export function Workspace() {
               onSourceChange={(text) => {
                 setDraft((previous) => ({ ...previous, source: text }));
               }}
-              diagnostics={diagnostics}
-              selection={selection}
-              onComposingChange={setComposing}
+              results={results}
+              ref={editor}
             />
           ) : (
             <div aria-hidden="true" />
@@ -190,11 +197,11 @@ export function Workspace() {
           )}
           {showSource &&
             !current &&
-            (assembly?.failure ? (
+            (failure ? (
               <div className="novel-preview-overlay">
                 <div className="novel-preview-error">
                   <output>プレビューを生成できませんでした。</output>
-                  <button type="button" onClick={assembly.retry}>
+                  <button type="button" onClick={retry}>
                     再試行
                   </button>
                 </div>
@@ -204,16 +211,6 @@ export function Workspace() {
             ))}
         </section>
       </div>
-      {(showSource || exporting) && (
-        <Assembly
-          key={draft.notation}
-          source={source}
-          notation={draft.notation}
-          paper={draft.paper}
-          leading={leading}
-          report={setAssembly}
-        />
-      )}
     </main>
   );
 }

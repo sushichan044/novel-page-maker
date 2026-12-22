@@ -120,6 +120,8 @@
   overflow: auto;
 }
 .novel-writing {
+  --kgv-panel: var(--workspace-ink);
+  --kgv-panel-text: white;
   display: flex;
   flex-direction: column;
 }
@@ -138,11 +140,11 @@
   line-height: 2;
   white-space: pre-wrap;
 }
-.manuscript-lint-warning {
-  text-decoration: underline wavy #8c6726;
+.novel-writing [data-diagnostic-severity="warning"] {
+  --kgv-diagnostic: #8c6726;
 }
-.manuscript-lint-error {
-  text-decoration: underline wavy #a33b34;
+.novel-writing [data-diagnostic-severity="error"] {
+  --kgv-diagnostic: #a33b34;
 }
 .novel-lint-menu {
   position: relative;
@@ -160,18 +162,17 @@
   background: var(--workspace-paper);
 }
 .novel-preview {
+  --kgv-surface: #e9e9df;
   --kgv-padding: 0.8rem;
   overflow: hidden;
   display: grid;
   place-items: stretch;
-  background: #e9e9df;
+  background: var(--kgv-surface);
   border-inline-start: 1px solid var(--workspace-rule);
 }
 .novel-preview > .kgv-viewer {
   min-height: 0;
   min-width: 0;
-  --kgv-surface: #e9e9df;
-  --kgv-padding: 0.8rem;
 }
 /* NovelViewer の .kgv-viewport と同じ余白とスクロールバーの領域を持たせ、
    最初の入力で表示が切り替わってもページが動かないようにする。
@@ -200,7 +201,6 @@
 /* 組版中は、ページの色は変えずに文字だけを薄くする。 */
 .novel-preview > .kgv-viewer.novel-preview-stale {
   --kgv-text: color-mix(in srgb, #000 42%, transparent);
-  --kgv-text-muted: color-mix(in srgb, #000 42%, transparent);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -246,55 +246,10 @@
   }
 }
 
-.manuscript-lint-point {
-  display: inline-block;
-  width: 0;
-  height: 1em;
-  border-inline-start: 2px solid #a33b34;
-}
-
 .novel-editor-surface > :first-child {
   flex: 1;
   display: flex;
   flex-direction: column;
-}
-
-.manuscript-lint-warning,
-.manuscript-lint-error {
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 0.16em;
-  text-decoration-skip-ink: none;
-}
-.manuscript-lint-warning {
-  background: #f5ecd1;
-}
-.manuscript-lint-error {
-  background: #f9e5df;
-}
-.manuscript-lint-warning:hover {
-  background: #eddbab;
-}
-.manuscript-lint-error:hover {
-  background: #f1cbc2;
-}
-
-.manuscript-lint-point {
-  width: 0.65em;
-  margin-inline-end: -0.65em;
-  vertical-align: text-bottom;
-}
-
-.novel-lint-tooltip {
-  position: fixed;
-  z-index: 3;
-  max-width: min(304px, calc(100vw - 16px));
-  padding: 0.45rem 0.65rem;
-  border-radius: 0.35rem;
-  background: var(--workspace-ink);
-  color: white;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  pointer-events: none;
 }
 
 .novel-banner-fields {

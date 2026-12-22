@@ -1,51 +1,68 @@
-import type { ManuscriptDiagnostic } from "@sushichan044/kg-core";
-import { Fragment, Slice } from "@tiptap/pm/model";
+import { DiagnosticPopover } from "@sushichan044/kg-viewer";
+import type { ManuscriptResults } from "@sushichan044/kg-viewer";
+import {
+  ManuscriptDiagnostics,
+  ManuscriptUpdate,
+  PlainText,
+  toManuscriptContent,
+} from "@sushichan044/kg-viewer/tiptap";
+import type { HoveredDiagnostics } from "@sushichan044/kg-viewer/tiptap";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useRef, useState } from "react";
+import { useImperativeHandle, useState } from "react";
+import type { Ref } from "react";
 
-import { applyDiagnostics, ManuscriptLint } from "./editor-lint";
-import { readSource, sourceDocument, sourceLines, sourcePositions } from "./editor-source";
-import { lintTarget, useLintTooltip } from "./lint-tooltip";
+const starterKit = StarterKit.configure({
+  blockquote: false,
+  bold: false,
+  bulletList: false,
+  code: false,
+  codeBlock: false,
+  heading: false,
+  horizontalRule: false,
+  italic: false,
+  link: false,
+  listItem: false,
+  listKeymap: false,
+  orderedList: false,
+  strike: false,
+  underline: false,
+});
 
-const extensions = [
-  StarterKit.configure({
-    blockquote: false,
-    bold: false,
-    bulletList: false,
-    code: false,
-    codeBlock: false,
-    heading: false,
-    horizontalRule: false,
-    italic: false,
-    link: false,
-    listItem: false,
-    listKeymap: false,
-    orderedList: false,
-    strike: false,
-    underline: false,
-  }),
-  ManuscriptLint,
-];
+export type ManuscriptEditorHandle = Readonly<{
+  /**
+   * Selects the text of the diagnostic and scrolls to it.
+   */
+  selectDiagnostic: (id: string) => void;
+}>;
 
 type ManuscriptEditorProps = Readonly<{
   initialSource: string;
+  /**
+   * Read once, when the editor is created.
+   */
   onSourceChange: (source: string) => void;
-  onComposingChange?: (composing: boolean) => void;
-  diagnostics: readonly ManuscriptDiagnostic[];
-  selection: Readonly<{ diagnostic: ManuscriptDiagnostic }> | null;
+  /**
+   * Read once, when the editor is created.
+   */
+  results: ManuscriptResults;
+  ref?: Ref<ManuscriptEditorHandle>;
 }>;
 
 export function ManuscriptEditor({
   initialSource,
   onSourceChange,
-  onComposingChange,
-  diagnostics,
-  selection,
+  results,
+  ref,
 }: ManuscriptEditorProps) {
-  const { setTarget, tooltip } = useLintTooltip(diagnostics);
-  const [initialContent] = useState(() => sourceDocument(initialSource));
-  const compositionEndTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [hovered, setHovered] = useState<HoveredDiagnostics | null>(null);
+  const [extensions] = useState(() => [
+    starterKit,
+    PlainText,
+    ManuscriptUpdate.configure({ onSourceChange }),
+    ManuscriptDiagnostics.configure({ results, onHover: setHovered }),
+  ]);
+  const [initialContent] = useState(() => toManuscriptContent(initialSource));
   const editor = useEditor({
     extensions,
     content: initialContent,
@@ -60,86 +77,30 @@ export function ManuscriptEditor({
         "aria-multiline": "true",
         spellcheck: "false",
       },
-      clipboardTextSerializer(slice) {
-        return readSource(slice.content);
-      },
-      handlePaste(view, event) {
-        const source = event.clipboardData?.getData("text/plain");
-        if (source === undefined || source === "") return true;
-        const { schema } = view.state;
-        const paragraphs = sourceLines(source).map((line) =>
-          schema.node("paragraph", null, line === "" ? undefined : schema.text(line)),
-        );
-        view.dispatch(
-          view.state.tr
-            .replaceSelection(Slice.maxOpen(Fragment.fromArray(paragraphs)))
-            .setMeta("paste", true)
-            .setMeta("uiEvent", "paste")
-            .scrollIntoView(),
-        );
-        return true;
-      },
-      handleDOMEvents: {
-        pointerover(_view, event) {
-          if (event.pointerType !== "touch") setTarget(lintTarget(event));
-          return false;
-        },
-        pointerleave(_view, event) {
-          if (event.pointerType !== "touch") setTarget(null);
-          return false;
-        },
-        pointerup(_view, event) {
-          if (event.pointerType === "touch") setTarget(lintTarget(event));
-          return false;
-        },
-        compositionstart() {
-          clearTimeout(compositionEndTimer.current);
-          onComposingChange?.(true);
-          return false;
-        },
-        compositionend(view) {
-          clearTimeout(compositionEndTimer.current);
-          // Publish the final document after ProseMirror processes compositionend.
-          compositionEndTimer.current = setTimeout(() => {
-            onSourceChange(readSource(view.state.doc));
-            onComposingChange?.(false);
-          }, 0);
-          return false;
-        },
-      },
-    },
-    onUpdate: ({ editor: updatedEditor }) => {
-      if (!updatedEditor.view.composing) onSourceChange(readSource(updatedEditor.state.doc));
     },
   });
 
-  useEffect(
-    () => () => {
-      clearTimeout(compositionEndTimer.current);
-    },
-    [],
+  useImperativeHandle(
+    ref,
+    () => ({
+      selectDiagnostic: (id) => {
+        editor?.chain().focus().selectManuscriptDiagnostic(id).run();
+      },
+    }),
+    [editor],
   );
-
-  useEffect(() => {
-    if (editor === null || editor.isDestroyed || editor.view.composing) return;
-    applyDiagnostics(editor.view, diagnostics);
-  }, [diagnostics, editor]);
-
-  useEffect(() => {
-    if (editor === null || editor.isDestroyed || selection === null || editor.view.composing)
-      return;
-    const positions = sourcePositions(editor.state.doc);
-    const { start, end } = selection.diagnostic.range.source;
-    const from = positions[start];
-    const to = positions[end];
-    if (from === undefined || to === undefined) return;
-    editor.chain().focus().setTextSelection({ from, to }).scrollIntoView().run();
-  }, [editor, selection]);
 
   return (
     <div className="novel-editor-surface">
       <EditorContent editor={editor} />
-      {tooltip}
+      {hovered && (
+        <DiagnosticPopover
+          {...hovered}
+          onClose={() => {
+            setHovered(null);
+          }}
+        />
+      )}
     </div>
   );
 }
