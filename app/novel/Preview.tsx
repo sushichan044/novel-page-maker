@@ -1,7 +1,8 @@
 import type { NovelCompositionSettings } from "@sushichan044/kg-core";
 import { NovelViewer } from "@sushichan044/kg-viewer";
-import type { ManuscriptOutput } from "@sushichan044/kg-viewer";
+import type { ManuscriptOutput, NovelViewHandle } from "@sushichan044/kg-viewer";
 import { useLayoutEffect, useRef } from "react";
+import type { Ref } from "react";
 
 import { applyCredits } from "./banner";
 import type { Banner } from "./banner";
@@ -16,9 +17,18 @@ type PreviewProps = Readonly<{
   state: "current" | "composing" | "failed";
   onRetry: () => void;
   onPageChange: (page: number) => void;
+  ref?: Ref<NovelViewHandle>;
 }>;
 
-export function Preview({ output, settings, banner, state, onRetry, onPageChange }: PreviewProps) {
+export function Preview({
+  output,
+  settings,
+  banner,
+  state,
+  onRetry,
+  onPageChange,
+  ref,
+}: PreviewProps) {
   const root = useRef<HTMLDivElement>(null);
   const { title, author } = banner;
 
@@ -32,6 +42,7 @@ export function Preview({ output, settings, banner, state, onRetry, onPageChange
   return (
     <div className="novel-preview-content" ref={root}>
       <NovelViewer
+        ref={ref}
         className={output !== null && state !== "current" ? "novel-preview-stale" : undefined}
         composed={output?.composed ?? null}
         settings={settings}

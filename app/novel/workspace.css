@@ -220,9 +220,14 @@
   .novel-panes {
     grid-template-columns: minmax(0, 1fr);
   }
+  /* 隠れている間もプレビューがカーソルを追えるよう、重ねて大きさを保つ。 */
+  .novel-writing,
+  .novel-preview {
+    grid-area: 1 / 1;
+  }
   .novel-workspace[data-mode="edit"] .novel-preview,
   .novel-workspace[data-mode="preview"] .novel-writing {
-    display: none;
+    visibility: hidden;
   }
   .novel-preview {
     border-inline-start: 0;
