@@ -1,6 +1,7 @@
-import { NovelViewer } from "@sushichan044/kg-viewer";
+import { ManuscriptPage } from "@sushichan044/kg-viewer";
 import type { ManuscriptOutput } from "@sushichan044/kg-viewer";
 import { snapdom } from "@zumer/snapdom";
+import { createRef } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
@@ -72,32 +73,29 @@ export async function exportImages({
   let worker: Worker | undefined;
   document.body.append(host);
   const root = createRoot(host);
+  const paper = createRef<HTMLDivElement>();
   try {
     await document.fonts.ready;
     let bytes: Uint8Array<ArrayBuffer> | undefined;
-    let restoreCredits: (() => void) | null = null;
     for (const [offset, index] of indices.entries()) {
       signal.throwIfAborted();
-      restoreCredits?.();
-      const item = pages[index];
-      if (!item) throw new Error("ページを準備できませんでした。");
       // Render one page at a time to keep both DOM and canvas memory bounded.
       flushSync(() => {
         root.render(
-          <NovelViewer
-            composed={{ ...composed, layout: { ...composed.layout, pages: [item] } }}
-            showGrid={false}
-            startPageSide={index % 2 === 0 ? "right" : "left"}
+          // The key gives every page its own elements, so the credits stay on the first page.
+          <ManuscriptPage
+            key={index}
+            composed={composed}
             typography={typography}
+            index={index}
+            showGrid={false}
+            ref={paper}
           />,
         );
       });
-      const element = host.querySelector<HTMLElement>(".kgv-page");
-      const folio = element?.querySelector<HTMLElement>(".kgv-folio");
-      if (!element || !folio) throw new Error("ページを準備できませんでした。");
-      if (index === 0) restoreCredits = applyCredits(element, banner, typography.fontPreset);
-      folio.dataset["text"] = String(index + 1);
-      element.style.boxShadow = "none";
+      const element = paper.current;
+      if (element === null) throw new Error("ページを準備できませんでした。");
+      if (index === 0) applyCredits(element, banner, typography.fontPreset);
       // eslint-disable-next-line no-await-in-loop
       const canvas = await snapdom.toCanvas(element, {
         width,
