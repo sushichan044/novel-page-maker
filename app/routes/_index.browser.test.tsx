@@ -66,3 +66,19 @@ test("opens the preview at the text being written on a narrow screen", async () 
   await expect.element(written).toBeVisible();
   await expect.element(written).toBeInViewport();
 });
+
+test("moves the preview to the diagnostic picked from the menu", async () => {
+  await resizeWindow(1280, 800);
+  const screen = await render(
+    <Home loaderData={{ ...longDraft, source: `${longDraft.source}修正する。` }} />,
+  );
+  await screen.getByRole("button", { name: "校正" }).click();
+
+  await screen.getByLabelText("校正の指摘").getByRole("button").click();
+
+  await expect
+    .element(
+      screen.getByRole("region", { name: "縦書きプレビュー" }).getByText("修", { exact: true }),
+    )
+    .toBeInViewport();
+});

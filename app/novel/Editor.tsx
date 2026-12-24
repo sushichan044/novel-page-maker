@@ -101,7 +101,9 @@ export function ManuscriptEditor({
     ref,
     () => ({
       selectDiagnostic: (id) => {
-        editor.chain().focus().selectManuscriptDiagnostic(id).run();
+        // The focus command waits for the next frame, but the caret is reported only while focused.
+        editor.view.focus();
+        editor.commands.selectManuscriptDiagnostic(id);
       },
       setNotation: (notation) => {
         editor.commands.setManuscriptNotation(notation);
