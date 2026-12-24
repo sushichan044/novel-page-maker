@@ -1,4 +1,5 @@
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser/context";
 import { render } from "vitest-browser-react";
 
 import Home from "./_index";
@@ -23,4 +24,45 @@ test("previews the restored draft on its own paper", async () => {
   await expect
     .element(screen.getByRole("textbox", { name: "原稿本文" }))
     .toHaveTextContent("本文です。");
+});
+
+const longDraft = {
+  source: "　本文です。\n".repeat(100),
+  notation: "pixiv",
+  paper: "a6",
+  title: "",
+  author: "",
+} as const;
+
+async function resizeWindow(width: number, height: number) {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(width, height);
+  onTestFinished(() => page.viewport(innerWidth, innerHeight));
+}
+
+test("moves the preview to the text being written", async () => {
+  await resizeWindow(1280, 800);
+  const screen = await render(<Home loaderData={longDraft} />);
+  const preview = screen.getByRole("region", { name: "縦書きプレビュー" });
+  await expect.element(preview.getByLabelText("1ページ目", { exact: false })).toBeInViewport();
+  await screen.getByRole("textbox", { name: "原稿本文" }).click();
+
+  await userEvent.keyboard("{Control>}{End}{/Control}終");
+
+  await expect.element(preview.getByText("終", { exact: true })).toBeInViewport();
+});
+
+test("opens the preview at the text being written on a narrow screen", async () => {
+  await resizeWindow(390, 800);
+  const screen = await render(<Home loaderData={longDraft} />);
+  await screen.getByRole("textbox", { name: "原稿本文" }).click();
+  await userEvent.keyboard("{Control>}{End}{/Control}終");
+
+  await screen.getByRole("button", { name: "プレビュー" }).click();
+
+  const written = screen
+    .getByRole("region", { name: "縦書きプレビュー" })
+    .getByText("終", { exact: true });
+  await expect.element(written).toBeVisible();
+  await expect.element(written).toBeInViewport();
 });

@@ -1,5 +1,6 @@
 import type { ManuscriptDiagnostic } from "@sushichan044/kg-core";
 import { useManuscript } from "@sushichan044/kg-viewer";
+import type { NovelViewHandle } from "@sushichan044/kg-viewer";
 import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 
@@ -35,6 +36,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
   const [page, setPage] = useState(0);
   const [exporting, startExport] = useTransition();
   const editor = useRef<ManuscriptEditorHandle>(null);
+  const viewer = useRef<NovelViewHandle>(null);
 
   const settings = compositionSettings(draft.paper, creditLines(draft));
   const { output, pending, failure, retry, results } = useManuscript({
@@ -101,6 +103,9 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
             onSourceChange={(text) => {
               setDraft((previous) => ({ ...previous, source: text }));
             }}
+            onCaretChange={(caret) => {
+              viewer.current?.scrollToSource(caret);
+            }}
             results={results}
             ref={editor}
           />
@@ -115,6 +120,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
           state={empty || upToDate ? "current" : failure === null ? "composing" : "failed"}
           onRetry={retry}
           onPageChange={setPage}
+          ref={viewer}
         />
       }
     />

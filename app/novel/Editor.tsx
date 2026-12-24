@@ -1,5 +1,9 @@
 import { DiagnosticPopover } from "@sushichan044/kg-viewer";
-import type { ManuscriptNotation as Notation, ManuscriptResults } from "@sushichan044/kg-viewer";
+import type {
+  ManuscriptNotation as Notation,
+  ManuscriptResults,
+  SourcePosition,
+} from "@sushichan044/kg-viewer";
 import {
   LineNumbers,
   ManuscriptDiagnostics,
@@ -50,6 +54,10 @@ type ManuscriptEditorProps = Readonly<{
   /**
    * Read once, when the editor is created.
    */
+  onCaretChange?: (caret: SourcePosition) => void;
+  /**
+   * Read once, when the editor is created.
+   */
   results: ManuscriptResults;
   ref?: Ref<ManuscriptEditorHandle>;
 }>;
@@ -58,6 +66,7 @@ export function ManuscriptEditor({
   initialSource,
   initialNotation,
   onSourceChange,
+  onCaretChange,
   results,
   ref,
 }: ManuscriptEditorProps) {
@@ -68,7 +77,7 @@ export function ManuscriptEditor({
     LineNumbers,
     ParagraphIndent,
     ManuscriptNotation.configure({ notation: initialNotation, dimMarkers: true }),
-    ManuscriptUpdate.configure({ onSourceChange }),
+    ManuscriptUpdate.configure({ onSourceChange, onCaretChange: onCaretChange ?? null }),
     ManuscriptDiagnostics.configure({ results, onHover: setHovered }),
   ]);
   const [initialContent] = useState(() => toManuscriptContent(initialSource));
