@@ -31,49 +31,51 @@ export function SettingsMenu({
   onPageChange,
 }: SettingsMenuProps) {
   return (
-    <details className="novel-settings">
+    <details className="novel-menu" name="novel-menu">
       <summary aria-label="原稿設定" data-tip="原稿設定">
         <Settings aria-hidden="true" />
       </summary>
-      <div className="novel-settings-panel">
-        <label>
-          記法
-          <select
-            value={settings.notation}
+      <div className="novel-menu-panel novel-settings-panel">
+        <div className="novel-setting-fields">
+          <label>
+            記法
+            <select
+              value={settings.notation}
 
-            onChange={(event) => {
-              const notation = event.currentTarget.value === "pixiv" ? "pixiv" : "kakuyomu";
-              onSettingsChange({ ...settings, notation });
+              onChange={(event) => {
+                const notation = event.currentTarget.value === "pixiv" ? "pixiv" : "kakuyomu";
+                onSettingsChange({ ...settings, notation });
+              }}
+            >
+              <option value="kakuyomu">カクヨム</option>
+              <option value="pixiv">pixiv</option>
+            </select>
+          </label>
+          <label>
+            判型
+            <select
+              value={settings.paper}
+
+              onChange={(event) => {
+                const paper = event.currentTarget.value === "a6" ? "a6" : "a5";
+                // A layout made for the other paper may not fit on this one.
+                const { custom } = settings;
+                const fits = custom !== null && placeCustom(paper, custom).ok;
+                onSettingsChange({ ...settings, paper, custom: fits ? custom : null });
+              }}
+            >
+              <option value="a5">A5</option>
+              <option value="a6">A6</option>
+            </select>
+          </label>
+          <LayoutFields
+            layout={settings}
+
+            onChange={(custom) => {
+              onSettingsChange({ ...settings, custom });
             }}
-          >
-            <option value="kakuyomu">カクヨム</option>
-            <option value="pixiv">pixiv</option>
-          </select>
-        </label>
-        <label>
-          判型
-          <select
-            value={settings.paper}
-
-            onChange={(event) => {
-              const paper = event.currentTarget.value === "a6" ? "a6" : "a5";
-              // A layout made for the other paper may not fit on this one.
-              const { custom } = settings;
-              const fits = custom !== null && placeCustom(paper, custom).ok;
-              onSettingsChange({ ...settings, paper, custom: fits ? custom : null });
-            }}
-          >
-            <option value="a5">A5</option>
-            <option value="a6">A6</option>
-          </select>
-        </label>
-        <LayoutFields
-          layout={settings}
-
-          onChange={(custom) => {
-            onSettingsChange({ ...settings, custom });
-          }}
-        />
+          />
+        </div>
         <BannerFields banner={banner} overflows={bannerOverflows} onChange={onBannerChange} />
         <PageFields page={page} onChange={onPageChange} />
       </div>

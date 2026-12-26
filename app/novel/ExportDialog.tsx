@@ -142,12 +142,7 @@ export function ExportDialog({
         setOpen(next);
       }}
     >
-      <Dialog.Trigger
-        aria-label="書き出し"
-        className="grid size-11 place-items-center rounded-md border disabled:opacity-40"
-        data-tip="書き出し"
-        disabled={total === 0}
-      >
+      <Dialog.Trigger aria-label="書き出し" data-tip="書き出し" disabled={total === 0}>
         <DownloadIcon aria-hidden="true" />
       </Dialog.Trigger>
       <Dialog.Portal>

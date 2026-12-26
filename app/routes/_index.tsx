@@ -78,7 +78,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
       tools={
         <>
           <ModeSwitch mode={mode} onChange={setMode} />
-          <LintMenu output={current} onSelect={selectDiagnostic} />
+          <LintMenu output={empty ? null : output} onSelect={selectDiagnostic} />
           <SettingsMenu
             settings={draft}
             banner={draft}

@@ -8,31 +8,26 @@ type ModeSwitchProps = Readonly<{
   onChange: (mode: WorkspaceMode) => void;
 }>;
 
+/**
+ * Narrow screens show one pane at a time. The button opens the other one.
+ */
 export function ModeSwitch({ mode, onChange }: ModeSwitchProps) {
+  const [next, label, Icon] =
+    mode === "edit"
+      ? (["preview", "プレビュー", Eye] as const)
+      : (["edit", "編集", Pencil] as const);
+
   return (
-    <fieldset className="novel-mobile-tools" aria-label="表示切り替え">
-      <button
-        aria-label="編集"
-        aria-pressed={mode === "edit"}
-        data-tip="編集"
-        type="button"
-        onClick={() => {
-          onChange("edit");
-        }}
-      >
-        <Pencil aria-hidden="true" />
-      </button>
-      <button
-        aria-label="プレビュー"
-        aria-pressed={mode === "preview"}
-        data-tip="プレビュー"
-        type="button"
-        onClick={() => {
-          onChange("preview");
-        }}
-      >
-        <Eye aria-hidden="true" />
-      </button>
-    </fieldset>
+    <button
+      aria-label={label}
+      className="novel-mode-switch"
+      data-tip={label}
+      type="button"
+      onClick={() => {
+        onChange(next);
+      }}
+    >
+      <Icon aria-hidden="true" />
+    </button>
   );
 }

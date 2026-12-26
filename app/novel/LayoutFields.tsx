@@ -12,22 +12,11 @@ import {
 import type { CustomLayout, PageLayout } from "./composition-settings";
 import { NumberField } from "./NumberField";
 
-const counts = [
-  ["lineLengthEm", "1行の字数"],
-  ["linesPerStage", "1段の行数"],
-  ["stagesPerPage", "段数"],
-] as const;
-
 const edges = [
   ["topMm", "天"],
   ["bottomMm", "地"],
   ["innerMm", "ノド"],
   ["outerMm", "小口"],
-] as const;
-
-const gaps = [
-  ["linePitchQ", "行送り（Q）"],
-  ["stageGapMm", "段間（mm）"],
 ] as const;
 
 const rounded = (length: number) => Number(length.toFixed(2));
@@ -61,7 +50,7 @@ export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
   const custom = pending ?? saved;
   const placed = custom === null ? null : placeCustom(paper, custom);
   const current = compositionSettings(layout);
-  const { flow, page } = current;
+  const { page } = current;
   const automatic = { linePitchQ: linePitchQ(current), stageGapMm: page.stageGapMm };
 
   const change = (next: CustomLayout) => {
@@ -71,9 +60,37 @@ export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
     } else setDraft({ base: layout, value: next });
   };
 
+  const actual = (key: (typeof edges)[number][0]) =>
+    custom !== null && pending === null && rounded(page[key]) !== rounded(custom.spacing[key])
+      ? `実際 ${rounded(page[key])}`
+      : undefined;
+
+  const countField = (key: keyof CustomLayout["flow"], label: string) =>
+    custom !== null && (
+      <NumberField
+        label={label}
+        range={NovelFlowSettings.ranges[key]}
+        value={custom.flow[key]}
+        onChange={(value) => {
+          if (value !== null) change({ ...custom, flow: { ...custom.flow, [key]: value } });
+        }}
+      />
+    );
+
+  const gapField = (key: keyof typeof automatic, label: string) =>
+    custom !== null && (
+      <NumberField
+        label={label}
+        value={custom.spacing[key]}
+        automatic={pending === null ? `自動 ${rounded(automatic[key])}` : "自動"}
+        onChange={(value) => {
+          change({ ...custom, spacing: { ...custom.spacing, [key]: value } });
+        }}
+      />
+    );
+
   return (
-    <fieldset className="novel-setting-fields">
-      <legend>組み方</legend>
+    <>
       <label>
         組み方
         <select
@@ -87,18 +104,17 @@ export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
           <option value="custom">指定する</option>
         </select>
       </label>
-      {custom === null ? (
-        <p>{`${flow.lineLengthEm}字×${flow.linesPerStage}行×${flow.stagesPerPage}段`}</p>
-      ) : (
-        <>
-          {counts.map(([key, label]) => (
+      {custom !== null && (
+        <div className="novel-layout-fields">
+          {edges.map(([key, label]) => (
             <NumberField
               key={key}
-              label={label}
-              range={NovelFlowSettings.ranges[key]}
-              value={custom.flow[key]}
+              label={`${label}（mm）`}
+              value={custom.spacing[key]}
+              actual={actual(key)}
               onChange={(value) => {
-                if (value !== null) change({ ...custom, flow: { ...custom.flow, [key]: value } });
+                if (value !== null)
+                  change({ ...custom, spacing: { ...custom.spacing, [key]: value } });
               }}
             />
           ))}
@@ -109,40 +125,12 @@ export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
               if (value !== null) change({ ...custom, fontSizeQ: value });
             }}
           />
-          {edges.map(([key, label]) => (
-            <NumberField
-              key={key}
-              label={`${label}（mm）`}
-              value={custom.spacing[key]}
-              onChange={(value) => {
-                if (value !== null)
-                  change({ ...custom, spacing: { ...custom.spacing, [key]: value } });
-              }}
-            />
-          ))}
-          {gaps
-            .filter(([key]) => key === "linePitchQ" || custom.flow.stagesPerPage > 1)
-            .map(([key, label]) => (
-              <NumberField
-                key={key}
-                label={label}
-                value={custom.spacing[key]}
-                automatic={pending === null ? `自動 ${rounded(automatic[key])}` : "自動"}
-                onChange={(value) => {
-                  change({ ...custom, spacing: { ...custom.spacing, [key]: value } });
-                }}
-              />
-            ))}
-          {placed?.ok === false ? (
-            <p role="alert">{`${refusal(placed.error)}直すまでは、前の組み方のままです。`}</p>
-          ) : rounded(page.bottomMm) > rounded(custom.spacing.bottomMm) ||
-            rounded(page.outerMm) > rounded(custom.spacing.outerMm) ? (
-            <p>
-              {`余りを広げて、地${rounded(page.bottomMm)}mm、小口${rounded(page.outerMm)}mmになります。`}
-            </p>
-          ) : (
-            <p>余白ちょうどに組みます。</p>
-          )}
+          {gapField("linePitchQ", "行送り（Q）")}
+          {countField("stagesPerPage", "段数")}
+          {custom.flow.stagesPerPage > 1 && gapField("stageGapMm", "段間（mm）")}
+          {countField("lineLengthEm", "1行の字数")}
+          {countField("linesPerStage", "1段の行数")}
+          {placed?.ok === false && <p role="alert">{refusal(placed.error)}</p>}
           <button
             type="button"
             onClick={() => {
@@ -152,8 +140,8 @@ export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
           >
             字数と行数を余白いっぱいにする
           </button>
-        </>
+        </div>
       )}
-    </fieldset>
+    </>
   );
 }
