@@ -187,7 +187,13 @@ test("keeps the last layout until the values fit", async () => {
   const settings = screen.container.querySelector(".novel-settings > summary");
   assert(settings);
   await userEvent.click(settings);
-  const width = () => screen.container.querySelector(".kgv-page-grid")?.clientWidth;
+  // Share of the paper's width, because the fitted zoom can change when a scrollbar appears.
+  const width = () => {
+    const [sheet, text] = [".kgv-page", ".kgv-page-grid"].map(
+      (selector) => screen.container.querySelector(selector)?.getBoundingClientRect().width ?? 0,
+    );
+    return Math.round(((text ?? 0) / (sheet || 1)) * 100);
+  };
   await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
   await expect.poll(width, { timeout: 10_000 }).toBeGreaterThan(0);
   const before = width();
