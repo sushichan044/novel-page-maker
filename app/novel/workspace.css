@@ -1,8 +1,11 @@
-.novel-workspace {
+:root {
   --workspace-paper: #fbfaf6;
   --workspace-rule: #d9d7cf;
   --workspace-ink: #27352e;
   --workspace-accent: #365c49;
+}
+
+.novel-workspace {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
@@ -352,7 +355,111 @@
   }
 }
 
-/* A5 と A6 は余白を変えられないので、ノンブルの位置はそのままに本文を少し下げる。 */
-.kgv-page .kgv-stage {
-  translate: 0 calc(var(--kgv-cell-size) * 0.9);
+.novel-export-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  min-height: 100dvh;
+  background: rgb(0 0 0 / 30%);
+}
+.novel-export {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 11;
+  translate: -50% -50%;
+  display: grid;
+  gap: 1.1rem;
+  width: 26rem;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.5rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+}
+.novel-export h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.novel-export legend {
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+}
+.novel-export-choices {
+  display: flex;
+  gap: 0.4rem;
+}
+.novel-export-choices label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.35rem;
+  background: white;
+  text-align: center;
+  cursor: pointer;
+}
+.novel-export-choices input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.novel-export-choices label:has(:checked) {
+  border-color: var(--workspace-accent);
+  background: #e4e9de;
+  font-weight: 600;
+}
+.novel-export-choices label:has(:focus-visible),
+.novel-export button:focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 2px;
+}
+.novel-export fieldset:disabled label {
+  opacity: 0.6;
+  cursor: default;
+}
+.novel-export-note {
+  font-size: 0.85rem;
+}
+.novel-export-status {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.novel-export-status:empty {
+  display: none;
+}
+.novel-export-status[data-failed="true"] {
+  color: #a33b34;
+}
+.novel-export-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+.novel-export-actions button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.35rem;
+}
+.novel-export-actions button.novel-export-start {
+  border-color: var(--workspace-accent);
+  background: var(--workspace-accent);
+  color: white;
+}
+.novel-export-actions button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.novel-export-alt {
+  justify-self: start;
+  font-size: 0.85rem;
+  text-decoration: underline;
 }

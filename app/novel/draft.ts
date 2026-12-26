@@ -4,12 +4,15 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { Banner } from "./banner";
 import { placeCustom } from "./composition-settings";
 import type { PageLayout, Paper } from "./composition-settings";
-import { bleeds, defaultImageSettings, isStartPageNumber } from "./image-settings";
-import type { ImageSettings } from "./image-settings";
+import { bleeds, defaultExportSettings, exportFormats } from "./export-settings";
+import type { ExportSettings } from "./export-settings";
+import { defaultPageSettings, isStartPageNumber } from "./page-settings";
+import type { PageSettings } from "./page-settings";
 
 export type Draft = { source: string; notation: ManuscriptNotation } & PageLayout &
   Banner &
-  ImageSettings;
+  PageSettings &
+  ExportSettings;
 
 // The source can grow large, so it lives under its own key as plain text. Settings are small and
 // are rewritten far more cheaply when they change on their own.
@@ -25,7 +28,8 @@ const blankSettings: Settings = {
   custom: null,
   title: "",
   author: "",
-  ...defaultImageSettings,
+  ...defaultPageSettings,
+  ...defaultExportSettings,
 };
 const blank: Draft = { ...blankSettings, source: "" };
 
@@ -91,9 +95,8 @@ function parseSettings(value: unknown): Settings {
       ("bleedMm" in value ? bleeds.find((bleed) => bleed === value.bleedMm) : undefined) ??
       blankSettings.bleedMm,
     format:
-      "format" in value && (value.format === "png" || value.format === "bmp")
-        ? value.format
-        : blankSettings.format,
+      ("format" in value ? exportFormats.find((format) => format === value.format) : undefined) ??
+      blankSettings.format,
   };
 }
 

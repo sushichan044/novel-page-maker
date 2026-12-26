@@ -9,13 +9,15 @@ import { unzipSync } from "fflate";
 import { assert, expect, test, vi } from "vite-plus/test";
 
 import { creditLines, withCreditLines } from "./banner";
-import { exportImages } from "./export-images";
+import { exportFiles } from "./export-files";
 
 import "@sushichan044/kg-viewer/styles.css";
 import "./workspace.css";
 import { pageAlt } from "./export-page";
-import { defaultImageSettings } from "./image-settings";
-import type { ImageSettings } from "./image-settings";
+import { defaultExportSettings } from "./export-settings";
+import type { ExportSettings } from "./export-settings";
+import { defaultPageSettings } from "./page-settings";
+import type { PageSettings } from "./page-settings";
 
 test("alt text follows the page's display range in reading order", () => {
   const text = "　吾輩は猫《ねこ》である。\n　こんにちは。";
@@ -46,7 +48,7 @@ type Banner = { title: string; author: string };
  */
 async function exportShort(
   options: { paper: "a5" | "a6"; page: number | null; banner: Banner },
-  image: Partial<ImageSettings> = {},
+  settings: Partial<PageSettings & ExportSettings> = {},
 ) {
   const parsed = parseManuscript("　吾輩は猫《ねこ》である。", { parser: kakuyomuParser });
   assert(parsed.ok);
@@ -66,7 +68,7 @@ async function exportShort(
     downloaded = { href: this.href, name: this.download };
   });
   try {
-    await exportImages({
+    await exportFiles({
       output: {
         composed: result.value,
         diagnostics: [],
@@ -75,7 +77,7 @@ async function exportShort(
       },
       page: options.page,
       banner: options.banner,
-      image: { ...defaultImageSettings, ...image },
+      settings: { ...defaultPageSettings, ...defaultExportSettings, ...settings },
       signal: new AbortController().signal,
       onProgress: () => {},
     });

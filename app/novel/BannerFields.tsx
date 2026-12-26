@@ -2,13 +2,12 @@ import type { Banner } from "./banner";
 
 type BannerFieldsProps = {
   banner: Banner;
-  disabled: boolean;
   onChange: (patch: Partial<Banner>) => void;
 };
 
-export function BannerFields({ banner, disabled, onChange }: BannerFieldsProps) {
+export function BannerFields({ banner, onChange }: BannerFieldsProps) {
   return (
-    <fieldset className="novel-setting-fields" disabled={disabled}>
+    <fieldset className="novel-setting-fields">
       <legend>先頭ページの見出し</legend>
       <label>
         タイトル

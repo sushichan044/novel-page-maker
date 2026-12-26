@@ -1,6 +1,6 @@
 # novel-page-maker
 
-Write and preview Japanese manuscripts, then export typeset pages as images and alt text. Drafts and manuscript settings are saved in the browser.
+Write and preview Japanese manuscripts, then export typeset pages as a PDF, or as images with alt text. Drafts and manuscript settings are saved in the browser.
 
 ## Development
 
