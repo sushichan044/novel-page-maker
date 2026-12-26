@@ -8,8 +8,7 @@ type PageFieldsProps = Readonly<{
 
 export function PageFields({ page, onChange }: PageFieldsProps) {
   return (
-    <fieldset className="novel-setting-fields">
-      <legend>ページ</legend>
+    <div className="novel-setting-fields">
       <label>
         ノンブル
         <input
@@ -51,6 +50,6 @@ export function PageFields({ page, onChange }: PageFieldsProps) {
           <option value="left">左</option>
         </select>
       </label>
-    </fieldset>
+    </div>
   );
 }

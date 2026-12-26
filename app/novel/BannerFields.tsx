@@ -11,8 +11,7 @@ type BannerFieldsProps = {
 
 export function BannerFields({ banner, overflows, onChange }: BannerFieldsProps) {
   return (
-    <fieldset className="novel-setting-fields">
-      <legend>先頭ページの見出し</legend>
+    <div className="novel-setting-fields">
       <label>
         タイトル
         <input
@@ -33,7 +32,7 @@ export function BannerFields({ banner, overflows, onChange }: BannerFieldsProps)
           }}
         />
       </label>
-      {overflows && <p role="alert">長すぎて、見出しの行に収まっていません。</p>}
-    </fieldset>
+      {overflows && <p role="alert">タイトルか著者が長すぎて、収まっていません。</p>}
+    </div>
   );
 }

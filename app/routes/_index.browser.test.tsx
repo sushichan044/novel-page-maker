@@ -48,6 +48,12 @@ async function resizeWindow(width: number, height: number) {
   onTestFinished(() => page.viewport(innerWidth, innerHeight));
 }
 
+async function openMenu(container: Element, name: "校正" | "原稿設定") {
+  const summary = container.querySelector(`summary[aria-label="${name}"]`);
+  assert(summary);
+  await userEvent.click(summary);
+}
+
 test("moves the preview to the text being written", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={longDraft} />);
@@ -80,7 +86,7 @@ test("moves the preview to the diagnostic picked from the menu", async () => {
   const screen = await render(
     <Home loaderData={{ ...longDraft, source: `${longDraft.source}修正する。` }} />,
   );
-  await screen.getByRole("button", { name: "校正" }).click();
+  await openMenu(screen.container, "校正");
 
   await screen.getByLabelText("校正の指摘").getByRole("button").click();
 
@@ -99,9 +105,7 @@ test("applies the page number settings to the preview", async () => {
       .slice(0, 2)
       .map((folio) => folio.dataset["text"]);
   await expect.poll(numbers, { timeout: 10_000 }).toEqual(["1", "2"]);
-  const settings = screen.container.querySelector(".novel-settings > summary");
-  assert(settings);
-  await userEvent.click(settings);
+  await openMenu(screen.container, "原稿設定");
 
   await screen.getByRole("spinbutton", { name: "開始番号" }).fill("15");
   await expect.poll(numbers).toEqual(["15", "16"]);
@@ -131,9 +135,7 @@ test("applies the margins and the first page's side to the preview", async () =>
       right: mm(sheet.right - text.right),
     };
   };
-  const settings = screen.container.querySelector(".novel-settings > summary");
-  assert(settings);
-  await userEvent.click(settings);
+  await openMenu(screen.container, "原稿設定");
 
   await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
   await screen.getByRole("spinbutton", { name: "天（mm）" }).fill("11");
@@ -149,9 +151,7 @@ test("applies the margins and the first page's side to the preview", async () =>
 test("keeps the characters and lines when the margins change, unless asked to fill them", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={{ ...longDraft, paper: "a5" }} />);
-  const settings = screen.container.querySelector(".novel-settings > summary");
-  assert(settings);
-  await userEvent.click(settings);
+  await openMenu(screen.container, "原稿設定");
   const field = (name: string) => screen.getByRole("spinbutton", { name });
   await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
 
@@ -160,20 +160,22 @@ test("keeps the characters and lines when the margins change, unless asked to fi
   await field("ノド（mm）").fill("15");
   await field("小口（mm）").fill("10");
 
-  await expect.element(screen.getByText("余白ちょうどに組みます。")).toBeVisible();
+  await expect.element(field("地（mm）")).toHaveAccessibleDescription("");
+  await expect.element(field("小口（mm）")).toHaveAccessibleDescription("");
   await expect.element(field("1行の字数")).toHaveValue(27);
   await expect.element(field("1段の行数")).toHaveValue(23);
   await expect.element(field("段数")).toHaveValue(2);
 
   await field("段間（mm）").fill("10");
 
-  await expect.element(screen.getByText(/地18\.55mm、小口10mmになります。/u)).toBeVisible();
+  await expect.element(field("地（mm）")).toHaveAccessibleDescription("実際 18.55");
+  await expect.element(field("小口（mm）")).toHaveAccessibleDescription("");
 
   await field("行送り（Q）").fill("21");
   await field("文字サイズ（Q）").fill("12");
 
   // 23 lines of 12Q (3 mm) at a pitch of 21Q (5.25 mm) take 118.5 of the 123 mm.
-  await expect.element(screen.getByText(/小口14\.5mmになります。/u)).toBeVisible();
+  await expect.element(field("小口（mm）")).toHaveAccessibleDescription("実際 14.5");
   await expect.element(field("行送り（Q）")).toHaveValue(21);
 
   await field("文字サイズ（Q）").fill("12.7");
@@ -187,9 +189,7 @@ test("keeps the characters and lines when the margins change, unless asked to fi
 test("keeps the last layout until the values fit", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={longDraft} />);
-  const settings = screen.container.querySelector(".novel-settings > summary");
-  assert(settings);
-  await userEvent.click(settings);
+  await openMenu(screen.container, "原稿設定");
   // Percentage of the paper, because the fitted zoom can change when a scrollbar appears.
   const width = () => {
     const [sheet, text] = [".kgv-page", ".kgv-page-grid"].map((selector) =>

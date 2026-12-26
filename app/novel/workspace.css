@@ -29,23 +29,19 @@
 }
 
 .novel-toolbar h1 {
+  overflow: hidden;
   font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
   font-weight: 600;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.novel-tools,
-.novel-mobile-tools {
+.novel-tools {
   display: flex;
   align-items: center;
   gap: 0.15rem;
 }
-.novel-mobile-tools {
-  display: none;
-}
 .novel-tools > button,
-.novel-lint-menu > button,
-.novel-mobile-tools > button,
-.novel-settings > summary {
+.novel-menu > summary {
   display: inline-flex;
   position: relative;
   align-items: center;
@@ -55,9 +51,14 @@
   border-radius: 0.35rem;
   cursor: pointer;
 }
-.novel-tools button[aria-pressed="true"],
-.novel-tools button[aria-expanded="true"],
-.novel-settings[open] > summary {
+.novel-tools > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.novel-tools > .novel-mode-switch {
+  display: none;
+}
+.novel-menu[open] > summary {
   background: #e4e9de;
 }
 .novel-tools svg {
@@ -81,39 +82,33 @@
   line-height: 1.1rem;
   text-align: center;
 }
-.novel-settings {
-  position: relative;
-}
-.novel-settings > summary {
+.novel-menu > summary {
   list-style: none;
 }
-.novel-settings > summary::-webkit-details-marker {
+.novel-menu > summary::-webkit-details-marker {
   display: none;
 }
-.novel-settings-panel {
+/* ツールバーの右端にそろえ、狭い画面でも左にはみ出さないようにする。 */
+.novel-menu-panel {
   position: absolute;
-  right: 0;
+  right: clamp(0.65rem, 2vw, 1.75rem);
   top: 100%;
-  width: max-content;
+  max-width: calc(100vw - 1.3rem);
   max-height: calc(100dvh - 5rem);
   overflow-y: auto;
-  display: grid;
-  gap: 0.65rem;
-  padding: 0.8rem;
+  scrollbar-width: thin;
   border: 1px solid var(--workspace-rule);
   border-radius: 0.4rem;
   background: var(--workspace-paper);
 }
-.novel-settings-panel label {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  align-items: center;
+.novel-menu-panel [role="alert"] {
+  color: #a33b34;
 }
-.novel-settings-panel select {
-  border: 1px solid var(--workspace-rule);
-  padding: 0.35rem;
-  background: white;
+.novel-settings-panel {
+  display: grid;
+  gap: 1.5rem;
+  width: 20rem;
+  padding: 1rem;
 }
 .novel-panes {
   min-height: 0;
@@ -155,20 +150,10 @@
 .novel-writing [data-diagnostic-severity="error"] {
   --kgv-diagnostic: #a33b34;
 }
-.novel-lint-menu {
-  position: relative;
-}
 .novel-lint-panel {
-  position: absolute;
-  right: 0;
-  top: 100%;
-  width: min(24rem, calc(100vw - 1rem));
+  width: 24rem;
   max-height: 60dvh;
-  overflow: auto;
   padding: 0.75rem 1rem;
-  border: 1px solid var(--workspace-rule);
-  border-radius: 0.4rem;
-  background: var(--workspace-paper);
 }
 .novel-preview {
   --kgv-surface: #e9e9df;
@@ -219,8 +204,8 @@
 }
 
 @media (max-width: 52rem) {
-  .novel-mobile-tools {
-    display: flex;
+  .novel-tools > .novel-mode-switch {
+    display: inline-flex;
   }
   .novel-panes {
     grid-template-columns: minmax(0, 1fr);
@@ -245,33 +230,53 @@
   flex-direction: column;
 }
 
-.novel-setting-fields {
+.novel-setting-fields,
+.novel-layout-fields {
   display: grid;
-  gap: 0.5rem;
-  border-top: 1px solid var(--workspace-rule);
-  padding-top: 0.2rem;
+  gap: 0.6rem;
 }
-.novel-setting-fields legend {
-  font-size: 0.8rem;
+.novel-setting-fields > label {
+  display: grid;
+  grid-template-columns: 1fr 11rem;
+  gap: 1rem;
+  align-items: center;
 }
-/* The message must not widen the panel. */
-.novel-setting-fields p {
-  width: 0;
-  min-width: 100%;
+.novel-layout-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.novel-setting-fields button {
+.novel-layout-fields label {
+  display: grid;
+  gap: 0.2rem;
+}
+.novel-layout-fields label > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem;
+}
+.novel-layout-fields :is(p, button) {
+  grid-column: 1 / -1;
+}
+.novel-layout-fields button {
+  min-height: 2.5rem;
   border: 1px solid var(--workspace-rule);
   border-radius: 0.25rem;
-  padding: 0.4rem;
 }
-.novel-setting-fields input:not([type="checkbox"]) {
-  width: min(11rem, 36vw);
+.novel-settings-panel :is(select, input:not([type="checkbox"])) {
+  width: 100%;
   min-width: 0;
+  height: 2.25rem;
   border: 1px solid var(--workspace-rule);
   border-radius: 0.25rem;
-  padding: 0.25rem 0.4rem;
+  padding: 0 0.4rem;
   background: white;
   font-size: 16px;
+}
+.novel-settings-panel input[type="checkbox"] {
+  justify-self: start;
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--workspace-accent);
 }
 
 /* スクロールバーは表示したまま、トラックを透明にして溝(gutter)を見せない。 */
@@ -296,16 +301,14 @@
 
 /* ポインターで操作できる環境では、ホバーで色を変え、ツールチップを出す。 */
 @media (any-hover: hover) {
-  .novel-tools > button:hover,
-  .novel-lint-menu > button:hover,
-  .novel-settings > summary:hover,
-  .novel-tools [data-tip]:hover {
+  .novel-tools > button:not(:disabled):hover,
+  .novel-menu:not([open]) > summary:hover {
     background: #eceee5;
   }
   .novel-tools [data-tip] {
     position: relative;
   }
-  .novel-tools [data-tip]:hover:not([aria-expanded="true"], details[open] > summary)::after {
+  .novel-tools [data-tip]:hover:not(details[open] > summary)::after {
     animation: novel-tip-in 120ms ease-out 500ms backwards;
     content: attr(data-tip);
     position: absolute;
