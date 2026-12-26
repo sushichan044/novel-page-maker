@@ -8,7 +8,7 @@ type BannerFieldsProps = {
 
 export function BannerFields({ banner, disabled, onChange }: BannerFieldsProps) {
   return (
-    <fieldset className="novel-banner-fields" disabled={disabled}>
+    <fieldset className="novel-setting-fields" disabled={disabled}>
       <legend>先頭ページの見出し</legend>
       <label>
         タイトル

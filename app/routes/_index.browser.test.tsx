@@ -1,7 +1,8 @@
-import { expect, onTestFinished, test } from "vite-plus/test";
+import { assert, expect, onTestFinished, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 import { render } from "vitest-browser-react";
 
+import { defaultImageSettings } from "../novel/image-settings";
 import Home from "./_index";
 
 test("previews the restored draft on its own paper", async () => {
@@ -13,6 +14,7 @@ test("previews the restored draft on its own paper", async () => {
         paper: "a5",
         title: "題名",
         author: "著者",
+        ...defaultImageSettings,
       }}
     />,
   );
@@ -32,6 +34,7 @@ const longDraft = {
   paper: "a6",
   title: "",
   author: "",
+  ...defaultImageSettings,
 } as const;
 
 async function resizeWindow(width: number, height: number) {
@@ -81,4 +84,26 @@ test("moves the preview to the diagnostic picked from the menu", async () => {
       screen.getByRole("region", { name: "縦書きプレビュー" }).getByText("修", { exact: true }),
     )
     .toBeInViewport();
+});
+
+test("applies the page number settings to the preview", async () => {
+  await resizeWindow(1280, 800);
+  const screen = await render(<Home loaderData={longDraft} />);
+  const numbers = () =>
+    [...screen.container.querySelectorAll<HTMLElement>(".kgv-folio")]
+      .slice(0, 2)
+      .map((folio) => folio.dataset["text"]);
+  await expect.poll(numbers, { timeout: 10_000 }).toEqual(["1", "2"]);
+  const settings = screen.container.querySelector(".novel-settings > summary");
+  assert(settings);
+  await userEvent.click(settings);
+
+  await screen.getByRole("spinbutton", { name: "開始番号" }).fill("15");
+  await expect.poll(numbers).toEqual(["15", "16"]);
+  await screen.getByRole("checkbox", { name: "ノンブル" }).click();
+
+  await expect.poll(numbers).toEqual([]);
+  await expect
+    .element(screen.getByRole("spinbutton", { name: "開始番号" }))
+    .not.toBeInTheDocument();
 });

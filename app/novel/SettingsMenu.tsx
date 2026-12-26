@@ -3,23 +3,29 @@ import Settings from "~icons/lucide/settings-2";
 import type { Banner } from "./banner";
 import { BannerFields } from "./BannerFields";
 import type { Draft } from "./draft";
+import type { ImageSettings } from "./image-settings";
+import { ImageFields } from "./ImageFields";
 
 export type ManuscriptSettings = Pick<Draft, "notation" | "paper">;
 
 type SettingsMenuProps = {
   settings: ManuscriptSettings;
   banner: Banner;
+  image: ImageSettings;
   disabled: boolean;
   onSettingsChange: (settings: ManuscriptSettings) => void;
   onBannerChange: (patch: Partial<Banner>) => void;
+  onImageChange: (patch: Partial<ImageSettings>) => void;
 };
 
 export function SettingsMenu({
   settings,
   banner,
+  image,
   disabled,
   onSettingsChange,
   onBannerChange,
+  onImageChange,
 }: SettingsMenuProps) {
   return (
     <details className="novel-settings">
@@ -56,6 +62,7 @@ export function SettingsMenu({
           </select>
         </label>
         <BannerFields banner={banner} disabled={disabled} onChange={onBannerChange} />
+        <ImageFields image={image} disabled={disabled} onChange={onImageChange} />
       </div>
     </details>
   );

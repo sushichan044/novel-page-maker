@@ -240,16 +240,16 @@
   flex-direction: column;
 }
 
-.novel-banner-fields {
+.novel-setting-fields {
   display: grid;
   gap: 0.5rem;
   border-top: 1px solid var(--workspace-rule);
   padding-top: 0.2rem;
 }
-.novel-banner-fields legend {
+.novel-setting-fields legend {
   font-size: 0.8rem;
 }
-.novel-banner-fields input {
+.novel-setting-fields input:not([type="checkbox"]) {
   width: min(11rem, 36vw);
   min-width: 0;
   border: 1px solid var(--workspace-rule);
