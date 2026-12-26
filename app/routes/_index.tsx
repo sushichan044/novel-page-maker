@@ -92,7 +92,6 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
           />
           <ExportDialog
             banner={draft}
-            paper={draft.paper}
             settings={draft}
             onSettingsChange={patchDraft}
             output={current}

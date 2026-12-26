@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import DownloadIcon from "~icons/lucide/download";
 
 import type { Banner } from "./banner";
-import type { Paper } from "./composition-settings";
 import { downloadFile, pageAlt, pageStem } from "./export-page";
 import { bleeds, exportFormats } from "./export-settings";
 import type { ExportSettings } from "./export-settings";
@@ -58,7 +57,6 @@ const idle: Status = { text: "" };
 
 type ExportDialogProps = Readonly<{
   banner: Banner;
-  paper: Paper;
   settings: PageSettings & ExportSettings;
   onSettingsChange: (patch: Partial<ExportSettings>) => void;
   /**
@@ -77,7 +75,6 @@ type ExportDialogProps = Readonly<{
  */
 export function ExportDialog({
   banner,
-  paper,
   settings,
   onSettingsChange,
   output,
@@ -156,11 +153,7 @@ export function ExportDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="novel-export-backdrop" />
         <Dialog.Popup className="novel-export" initialFocus={startButton}>
-          <header>
-            <Dialog.Title>書き出し</Dialog.Title>
-            <span>{paper.toUpperCase()}</span>
-            <span>{`${total}ページ`}</span>
-          </header>
+          <Dialog.Title>書き出し</Dialog.Title>
           <Choices
             legend="形式"
             name="export-format"
@@ -171,19 +164,6 @@ export function ExportDialog({
               onSettingsChange({ format: value });
             }}
           />
-          {format !== "pdf" && (
-            <Choices
-              legend="ページ"
-              name="export-range"
-              options={[
-                { value: "all", label: "全ページ" },
-                { value: "page", label: `${page + 1}ページ目だけ` },
-              ]}
-              value={range}
-              disabled={busy}
-              onChange={setRange}
-            />
-          )}
           <Choices
             legend="塗り足し"
             name="export-bleed"
@@ -194,32 +174,47 @@ export function ExportDialog({
               onSettingsChange({ bleedMm: value });
             }}
           />
+          {format !== "pdf" && (
+            <Choices
+              legend="ページ"
+              name="export-range"
+              options={[
+                { value: "all", label: "全ページ" },
+                { value: "page", label: `${page + 1}ページ目` },
+              ]}
+              value={range}
+              disabled={busy}
+              onChange={setRange}
+            />
+          )}
           {format !== "pdf" && range === "page" && (
             <button className="novel-export-alt" type="button" onClick={downloadAlt}>
-              このページのaltテキストを保存
+              altテキストを保存
             </button>
           )}
-          <output className="novel-export-status" data-failed={status.failed}>
-            {status.text}
-          </output>
           <div className="novel-export-actions">
-            {busy ? (
-              <button type="button" onClick={() => job.current?.abort()}>
-                中止
+            <output className="novel-export-status" data-failed={status.failed}>
+              {status.text}
+            </output>
+            <div>
+              {busy ? (
+                <button type="button" onClick={() => job.current?.abort()}>
+                  中止
+                </button>
+              ) : (
+                <Dialog.Close>閉じる</Dialog.Close>
+              )}
+              {/* Keeps the focus during an export, so it is not disabled natively. */}
+              <button
+                aria-disabled={busy}
+                className="novel-export-start"
+                onClick={runExport}
+                ref={startButton}
+                type="button"
+              >
+                {`${format.toUpperCase()}を書き出す`}
               </button>
-            ) : (
-              <Dialog.Close>閉じる</Dialog.Close>
-            )}
-            {/* Keeps the focus during an export, so it is not disabled natively. */}
-            <button
-              aria-disabled={busy}
-              className="novel-export-start"
-              onClick={runExport}
-              ref={startButton}
-              type="button"
-            >
-              書き出す
-            </button>
+            </div>
           </div>
         </Dialog.Popup>
       </Dialog.Portal>

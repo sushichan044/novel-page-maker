@@ -248,7 +248,7 @@ test("exports every page as one PDF with the chosen bleed", async () => {
   await expect.element(dialog.getByRole("group", { name: "ページ" })).not.toBeInTheDocument();
   await dialog.getByText("3mm").click();
 
-  await dialog.getByRole("button", { name: "書き出す" }).click();
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
 
   await expect.element(dialog.getByText("書き出しました")).toBeVisible();
   const [file] = files;
@@ -264,7 +264,7 @@ test("tells which characters keep the manuscript from becoming a PDF", async () 
   const files = catchDownloads();
   const dialog = await openExport("猫🐈です。");
 
-  await dialog.getByRole("button", { name: "書き出す" }).click();
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
 
   await expect.element(dialog.getByText("「🐈」（1ページ目）", { exact: false })).toBeVisible();
   expect(files).toEqual([]);
@@ -274,9 +274,9 @@ test("exports only the visible page as an image", async () => {
   const files = catchDownloads();
   const dialog = await openExport(longDraft.source);
   await dialog.getByText("PNG", { exact: true }).click();
-  await dialog.getByText("1ページ目だけ").click();
+  await dialog.getByText("1ページ目", { exact: true }).click();
 
-  await dialog.getByRole("button", { name: "書き出す" }).click();
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
 
   await expect.element(dialog.getByText("書き出しました")).toBeVisible();
   expect(files.map(({ name }) => name)).toEqual(["001.png"]);
@@ -291,7 +291,7 @@ test("reports the characters of the title that keep it out of the PDF", async ()
   const dialog = screen.getByRole("dialog", { name: "書き出し" });
   await dialog.getByText("PDF", { exact: true }).click();
 
-  await dialog.getByRole("button", { name: "書き出す" }).click();
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
 
   await expect.element(dialog.getByText("「🐈」（1ページ目）", { exact: false })).toBeVisible();
 });
