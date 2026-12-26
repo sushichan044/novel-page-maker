@@ -1,12 +1,9 @@
 import type { NovelCompositionSettings } from "@sushichan044/kg-core";
 import { NovelViewer } from "@sushichan044/kg-viewer";
 import type { ManuscriptOutput, NovelViewHandle } from "@sushichan044/kg-viewer";
-import { useLayoutEffect, useRef } from "react";
 import type { Ref } from "react";
 
-import { applyCredits } from "./banner";
-import type { Banner } from "./banner";
-import type { ImageSettings } from "./image-settings";
+import type { PageSettings } from "./page-settings";
 
 type PreviewProps = Readonly<{
   /**
@@ -14,8 +11,7 @@ type PreviewProps = Readonly<{
    */
   output: ManuscriptOutput | null;
   settings: NovelCompositionSettings;
-  banner: Banner;
-  image: ImageSettings;
+  page: PageSettings;
   state: "current" | "composing" | "failed";
   onRetry: () => void;
   onPageChange: (page: number) => void;
@@ -25,25 +21,14 @@ type PreviewProps = Readonly<{
 export function Preview({
   output,
   settings,
-  banner,
-  image,
+  page,
   state,
   onRetry,
   onPageChange,
   ref,
 }: PreviewProps) {
-  const root = useRef<HTMLDivElement>(null);
-  const { title, author } = banner;
-
-  // The viewer cannot draw the credits, so write them to its first page before it is painted.
-  useLayoutEffect(() => {
-    if (output === null) return;
-    const page = root.current?.querySelector<HTMLElement>('.kgv-page[data-page-index="0"]');
-    return page ? applyCredits(page, { title, author }, output.typography.fontPreset) : undefined;
-  }, [author, output, title]);
-
   return (
-    <div className="novel-preview-content" ref={root}>
+    <div className="novel-preview-content">
       <NovelViewer
         ref={ref}
         className={output !== null && state !== "current" ? "novel-preview-stale" : undefined}
@@ -53,9 +38,9 @@ export function Preview({
         diagnostics={output?.diagnostics}
         fit
         showGrid={false}
-        showPageNumber={image.showPageNumber}
-        startPageNumber={image.startPageNumber}
-        startPageSide={image.startPageSide}
+        showPageNumber={page.showPageNumber}
+        startPageNumber={page.startPageNumber}
+        startPageSide={page.startPageSide}
         onViewEvent={(event) => {
           onPageChange(event.page);
         }}

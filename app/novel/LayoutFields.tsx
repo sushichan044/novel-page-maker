@@ -48,11 +48,10 @@ function refusal(error: PageFitError): string {
 
 type LayoutFieldsProps = Readonly<{
   layout: PageLayout;
-  disabled: boolean;
   onChange: (custom: PageLayout["custom"]) => void;
 }>;
 
-export function LayoutFields({ layout, disabled, onChange }: LayoutFieldsProps) {
+export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
   const { paper, custom: saved } = layout;
   // Values that do not fit yet. They stay in the fields so that the user can go on to change others.
   const [draft, setDraft] = useState<Readonly<{ base: PageLayout; value: CustomLayout }> | null>(
@@ -61,7 +60,7 @@ export function LayoutFields({ layout, disabled, onChange }: LayoutFieldsProps) 
   const pending = draft?.base.paper === paper && draft.base.custom === saved ? draft.value : null;
   const custom = pending ?? saved;
   const placed = custom === null ? null : placeCustom(paper, custom);
-  const current = compositionSettings(layout, 0);
+  const current = compositionSettings(layout);
   const { flow, page } = current;
   const automatic = { linePitchQ: linePitchQ(current), stageGapMm: page.stageGapMm };
 
@@ -73,7 +72,7 @@ export function LayoutFields({ layout, disabled, onChange }: LayoutFieldsProps) 
   };
 
   return (
-    <fieldset className="novel-setting-fields" disabled={disabled}>
+    <fieldset className="novel-setting-fields">
       <legend>組み方</legend>
       <label>
         組み方

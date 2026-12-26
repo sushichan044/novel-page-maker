@@ -5,30 +5,30 @@ import { BannerFields } from "./BannerFields";
 import { placeCustom } from "./composition-settings";
 import type { PageLayout } from "./composition-settings";
 import type { Draft } from "./draft";
-import type { ImageSettings } from "./image-settings";
-import { ImageFields } from "./ImageFields";
 import { LayoutFields } from "./LayoutFields";
+import type { PageSettings } from "./page-settings";
+import { PageFields } from "./PageFields";
 
 export type ManuscriptSettings = Pick<Draft, "notation" | keyof PageLayout>;
 
 type SettingsMenuProps = {
   settings: ManuscriptSettings;
   banner: Banner;
-  image: ImageSettings;
-  disabled: boolean;
+  bannerOverflows: boolean;
+  page: PageSettings;
   onSettingsChange: (settings: ManuscriptSettings) => void;
   onBannerChange: (patch: Partial<Banner>) => void;
-  onImageChange: (patch: Partial<ImageSettings>) => void;
+  onPageChange: (patch: Partial<PageSettings>) => void;
 };
 
 export function SettingsMenu({
   settings,
   banner,
-  image,
-  disabled,
+  bannerOverflows,
+  page,
   onSettingsChange,
   onBannerChange,
-  onImageChange,
+  onPageChange,
 }: SettingsMenuProps) {
   return (
     <details className="novel-settings">
@@ -40,7 +40,7 @@ export function SettingsMenu({
           記法
           <select
             value={settings.notation}
-            disabled={disabled}
+
             onChange={(event) => {
               const notation = event.currentTarget.value === "pixiv" ? "pixiv" : "kakuyomu";
               onSettingsChange({ ...settings, notation });
@@ -54,7 +54,7 @@ export function SettingsMenu({
           判型
           <select
             value={settings.paper}
-            disabled={disabled}
+
             onChange={(event) => {
               const paper = event.currentTarget.value === "a6" ? "a6" : "a5";
               // A layout made for the other paper may not fit on this one.
@@ -69,13 +69,13 @@ export function SettingsMenu({
         </label>
         <LayoutFields
           layout={settings}
-          disabled={disabled}
+
           onChange={(custom) => {
             onSettingsChange({ ...settings, custom });
           }}
         />
-        <BannerFields banner={banner} disabled={disabled} onChange={onBannerChange} />
-        <ImageFields image={image} disabled={disabled} onChange={onImageChange} />
+        <BannerFields banner={banner} overflows={bannerOverflows} onChange={onBannerChange} />
+        <PageFields page={page} onChange={onPageChange} />
       </div>
     </details>
   );

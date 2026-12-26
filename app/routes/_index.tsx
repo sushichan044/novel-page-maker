@@ -1,15 +1,16 @@
 import type { ManuscriptDiagnostic } from "@sushichan044/kg-core";
 import { useManuscript } from "@sushichan044/kg-viewer";
 import type { NovelViewHandle } from "@sushichan044/kg-viewer";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { creditLines } from "../novel/banner";
+import { withBanner } from "../novel/banner";
 import { compositionSettings, drawsSamePage } from "../novel/composition-settings";
 import { restoreDraft, useDraft } from "../novel/draft";
+import type { Draft } from "../novel/draft";
 import { ManuscriptEditor } from "../novel/Editor";
 import type { ManuscriptEditorHandle } from "../novel/Editor";
-import { ExportControls } from "../novel/Export";
+import { ExportDialog } from "../novel/ExportDialog";
 import { LintMenu } from "../novel/LintMenu";
 import { ModeSwitch } from "../novel/ModeSwitch";
 import { Preview } from "../novel/Preview";
@@ -34,11 +35,10 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
   const { draft, setDraft, saveFailed } = useDraft(loaderData);
   const [mode, setMode] = useState<WorkspaceMode>("edit");
   const [page, setPage] = useState(0);
-  const [exporting, startExport] = useTransition();
   const editor = useRef<ManuscriptEditorHandle>(null);
   const viewer = useRef<NovelViewHandle>(null);
 
-  const settings = compositionSettings(draft, creditLines(draft));
+  const settings = withBanner(compositionSettings(draft), draft);
   const { output, pending, failure, retry, results } = useManuscript({
     source: draft.source,
     notation: draft.notation,
@@ -62,10 +62,14 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
     editor.current?.selectDiagnostic(diagnostic.id);
   }
 
+  function patchDraft(patch: Partial<Omit<Draft, "source">>) {
+    setDraft((previous) => ({ ...previous, ...patch }));
+  }
+
   function updateSettings(next: ManuscriptSettings) {
     setPage(0);
     editor.current?.setNotation(next.notation);
-    setDraft((previous) => ({ ...previous, ...next }));
+    patchDraft(next);
   }
 
   return (
@@ -78,23 +82,20 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
           <SettingsMenu
             settings={draft}
             banner={draft}
-            image={draft}
-            disabled={exporting}
+            bannerOverflows={
+              output?.composed.layout.frames.some(({ overflows }) => overflows) === true
+            }
+            page={draft}
             onSettingsChange={updateSettings}
-            onBannerChange={(patch) => {
-              setDraft((previous) => ({ ...previous, ...patch }));
-            }}
-            onImageChange={(patch) => {
-              setDraft((previous) => ({ ...previous, ...patch }));
-            }}
+            onBannerChange={patchDraft}
+            onPageChange={patchDraft}
           />
-          <ExportControls
+          <ExportDialog
             banner={draft}
-            image={draft}
+            settings={draft}
+            onSettingsChange={patchDraft}
             output={current}
             page={page}
-            busy={exporting}
-            startExport={startExport}
           />
         </>
       }
@@ -120,8 +121,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
         <Preview
           output={empty ? null : output}
           settings={settings}
-          banner={draft}
-          image={draft}
+          page={draft}
           state={empty || upToDate ? "current" : failure === null ? "composing" : "failed"}
           onRetry={retry}
           onPageChange={setPage}

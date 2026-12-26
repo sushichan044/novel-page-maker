@@ -129,7 +129,7 @@ export default defineConfig((env) => ({
     // Keep the kg font URLs and HarfBuzz WASM relative to their original modules.
     exclude: ["@sushichan044/kg-viewer", "harfbuzzjs"],
     include: [
-      "@base-ui/react/menu",
+      "@base-ui/react/dialog",
       "@sushichan044/kg-core",
       "@sushichan044/kg-viewer > @base-ui/react/tooltip",
       "@sushichan044/kg-viewer/tiptap",

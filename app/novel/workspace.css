@@ -1,8 +1,11 @@
-.novel-workspace {
+:root {
   --workspace-paper: #fbfaf6;
   --workspace-rule: #d9d7cf;
   --workspace-ink: #27352e;
   --workspace-accent: #365c49;
+}
+
+.novel-workspace {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
@@ -271,33 +274,6 @@
   font-size: 16px;
 }
 
-/* 予約した先頭の行に、タイトルと著者名を縦書きで描く。 */
-.kgv-line[data-credit-text]::after {
-  content: attr(data-credit-text);
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-  font-family: var(--kgv-manuscript-font);
-  font-feature-settings: var(--kgv-font-features);
-  font-synthesis: var(--kgv-font-synthesis);
-  font-weight: 400;
-}
-.kgv-line[data-credit-kind="title"]::after {
-  justify-content: flex-start;
-  font-size: calc(var(--kgv-cell-size) * 1.3);
-}
-.kgv-line[data-credit-kind="author"]::after {
-  justify-content: flex-end;
-  font-size: var(--kgv-cell-size);
-}
-
 /* スクロールバーは表示したまま、トラックを透明にして溝(gutter)を見せない。 */
 .novel-writing,
 .novel-preview .kgv-viewport {
@@ -352,7 +328,111 @@
   }
 }
 
-/* A5 と A6 は余白を変えられないので、ノンブルの位置はそのままに本文を少し下げる。 */
-.kgv-page .kgv-stage {
-  translate: 0 calc(var(--kgv-cell-size) * 0.9);
+.novel-export-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  min-height: 100dvh;
+  background: rgb(0 0 0 / 30%);
+}
+.novel-export {
+  position: fixed;
+  /* Not centered, so the choices stay in place when the dialog grows. */
+  top: 15dvh;
+  left: 50%;
+  z-index: 11;
+  translate: -50%;
+  display: grid;
+  gap: 1.25rem;
+  width: 26rem;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(85dvh - 0.75rem);
+  overflow-y: auto;
+  padding: 1.25rem;
+  border-radius: 0.5rem;
+  background: var(--workspace-paper);
+  color: var(--workspace-ink);
+}
+.novel-export h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.novel-export legend {
+  margin-bottom: 0.35rem;
+  font-size: 0.85rem;
+}
+.novel-export-choices {
+  display: flex;
+  gap: 0.4rem;
+}
+.novel-export-choices label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0.3rem 0.5rem;
+  border-radius: 0.35rem;
+  background: #efede5;
+  text-align: center;
+  cursor: pointer;
+}
+.novel-export-choices input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.novel-export-choices label:has(:checked) {
+  background: #c9d8c6;
+  /* Shown only in forced colors, which drop the background. */
+  outline: 2px solid transparent;
+}
+.novel-export-choices label:has(:focus-visible),
+.novel-export button:focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 2px;
+}
+.novel-export fieldset:disabled label {
+  opacity: 0.6;
+  cursor: default;
+}
+.novel-export-status {
+  flex: 1 0 auto;
+  max-width: 100%;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.novel-export-status[data-failed="true"] {
+  flex-basis: 100%;
+  color: #a33b34;
+}
+.novel-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.5rem;
+}
+.novel-export-actions > div {
+  display: flex;
+  gap: 0.5rem;
+}
+.novel-export-actions button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 0.35rem;
+}
+.novel-export-actions button.novel-export-start {
+  background: var(--workspace-accent);
+  color: white;
+}
+.novel-export-actions button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.novel-export-alt {
+  justify-self: start;
+  font-size: 0.85rem;
+  text-decoration: underline;
 }

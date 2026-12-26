@@ -1,8 +1,9 @@
-import { assert, expect, onTestFinished, test } from "vite-plus/test";
+import { assert, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser/context";
 import { render } from "vitest-browser-react";
 
-import { defaultImageSettings } from "../novel/image-settings";
+import { defaultExportSettings } from "../novel/export-settings";
+import { defaultPageSettings } from "../novel/page-settings";
 import Home from "./_index";
 
 test("previews the restored draft on its own paper", async () => {
@@ -15,15 +16,16 @@ test("previews the restored draft on its own paper", async () => {
         custom: null,
         title: "題名",
         author: "著者",
-        ...defaultImageSettings,
+        ...defaultPageSettings,
+        ...defaultExportSettings,
       }}
     />,
   );
 
   await expect
     .poll(() => screen.container.querySelectorAll(".kgv-glyph").length, { timeout: 10_000 })
-    .toBe(5);
-  expect(screen.container.querySelectorAll("[data-credit-text]")).toHaveLength(2);
+    // The body, the title, and the author.
+    .toBe(5 + 2 + 2);
   await expect
     .element(screen.getByRole("textbox", { name: "原稿本文" }))
     .toHaveTextContent("本文です。");
@@ -36,7 +38,8 @@ const longDraft = {
   custom: null,
   title: "",
   author: "",
-  ...defaultImageSettings,
+  ...defaultPageSettings,
+  ...defaultExportSettings,
 } as const;
 
 async function resizeWindow(width: number, height: number) {
@@ -212,4 +215,83 @@ test("keeps the last layout until the values fit", async () => {
 
   await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
   await expect.poll(width).not.toBe(before);
+});
+
+function catchDownloads() {
+  const files: Array<{ name: string; blob: Promise<Blob> }> = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+    this: HTMLAnchorElement,
+  ) {
+    const read = async () => (await fetch(this.href)).blob();
+    files.push({ name: this.download, blob: read() });
+  });
+  onTestFinished(() => {
+    click.mockRestore();
+  });
+  return files;
+}
+
+async function openExport(source: string) {
+  await resizeWindow(1280, 800);
+  const screen = await render(
+    <Home loaderData={{ ...longDraft, source, paper: "a6", title: "題名", author: "著者" }} />,
+  );
+  await screen.getByRole("button", { name: "書き出し" }).click({ timeout: 10_000 });
+  const dialog = screen.getByRole("dialog", { name: "書き出し" });
+  await dialog.getByText("PDF", { exact: true }).click();
+  return dialog;
+}
+
+test("exports every page as one PDF with the chosen bleed", async () => {
+  const files = catchDownloads();
+  const dialog = await openExport(longDraft.source);
+  await expect.element(dialog.getByRole("group", { name: "ページ" })).not.toBeInTheDocument();
+  await dialog.getByText("3mm").click();
+
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
+
+  await expect.element(dialog.getByText("書き出しました")).toBeVisible();
+  const [file] = files;
+  assert(file);
+  expect(file.name).toMatch(/_著者_題名\.pdf$/u);
+  const pdf = await (await file.blob).text();
+  // A6 (105 x 148 mm) with 3 mm on every side, in points.
+  expect(pdf).toContain("/MediaBox [0 0 314.6457 436.5354]");
+  expect(pdf).toMatch(/\/Type \/Pages \/Count [2-9]/u);
+});
+
+test("tells which characters keep the manuscript from becoming a PDF", async () => {
+  const files = catchDownloads();
+  const dialog = await openExport("猫🐈です。");
+
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
+
+  await expect.element(dialog.getByText("「🐈」（1ページ目）", { exact: false })).toBeVisible();
+  expect(files).toEqual([]);
+});
+
+test("exports only the visible page as an image", async () => {
+  const files = catchDownloads();
+  const dialog = await openExport(longDraft.source);
+  await dialog.getByText("PNG", { exact: true }).click();
+  await dialog.getByText("1ページ目", { exact: true }).click();
+
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
+
+  await expect.element(dialog.getByText("書き出しました")).toBeVisible();
+  expect(files.map(({ name }) => name)).toEqual(["001.png"]);
+});
+
+test("reports the characters of the title that keep it out of the PDF", async () => {
+  await resizeWindow(1280, 800);
+  const screen = await render(
+    <Home loaderData={{ ...longDraft, source: "本文です。", title: "題名🐈" }} />,
+  );
+  await screen.getByRole("button", { name: "書き出し" }).click({ timeout: 10_000 });
+  const dialog = screen.getByRole("dialog", { name: "書き出し" });
+  await dialog.getByText("PDF", { exact: true }).click();
+
+  await dialog.getByRole("button", { name: /を書き出す$/u }).click();
+
+  await expect.element(dialog.getByText("「🐈」（1ページ目）", { exact: false })).toBeVisible();
 });

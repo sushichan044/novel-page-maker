@@ -1,7 +1,5 @@
 import { NovelCompositionSettings } from "@sushichan044/kg-core";
-import type { ManuscriptResult, PageFitError, PageSpacing } from "@sushichan044/kg-core";
-
-import { withCreditLines } from "./banner";
+import type { ManuscriptResult, PageFitError, PageSpacing, TextFrame } from "@sushichan044/kg-core";
 
 export type Paper = "a5" | "a6";
 
@@ -29,11 +27,8 @@ export type PageLayout = Readonly<{
 
 type Placed = ManuscriptResult<NovelCompositionSettings, PageFitError>;
 
-function standardSettings(paper: Paper, leading = 0): NovelCompositionSettings {
-  return NovelCompositionSettings.forPaper(
-    paper,
-    withCreditLines(NovelCompositionSettings.defaults, leading),
-  );
+function standardSettings(paper: Paper): NovelCompositionSettings {
+  return NovelCompositionSettings.forPaper(paper, NovelCompositionSettings.defaults);
 }
 
 function withCustom(
@@ -46,10 +41,10 @@ function withCustom(
 /**
  * Place a custom layout on the paper, or tell how much room it lacks.
  */
-export function placeCustom(paper: Paper, custom: CustomLayout, leading = 0): Placed {
+export function placeCustom(paper: Paper, custom: CustomLayout): Placed {
   return NovelCompositionSettings.forMargins(
     custom.spacing,
-    withCustom(standardSettings(paper, leading), custom),
+    withCustom(standardSettings(paper), custom),
   );
 }
 
@@ -64,12 +59,9 @@ export function fillCustom(paper: Paper, custom: CustomLayout): CustomLayout | n
   return filled.ok ? { ...custom, flow: filled.value.flow } : null;
 }
 
-export function compositionSettings(
-  { paper, custom }: PageLayout,
-  leading: number,
-): NovelCompositionSettings {
-  const placed = custom === null ? null : placeCustom(paper, custom, leading);
-  return placed?.ok === true ? placed.value : standardSettings(paper, leading);
+export function compositionSettings({ paper, custom }: PageLayout): NovelCompositionSettings {
+  const placed = custom === null ? null : placeCustom(paper, custom);
+  return placed?.ok === true ? placed.value : standardSettings(paper);
 }
 
 /**
@@ -92,19 +84,28 @@ export function standardCustom(paper: Paper): CustomLayout {
   };
 }
 
+function sameFrame(left: TextFrame, right: TextFrame | undefined): boolean {
+  const others = new Map(Object.entries(right ?? {}));
+  return Object.entries(left).every(([key, value]) => others.get(key) === value);
+}
+
 /**
- * Whether two settings place the text of a manuscript in the same way.
+ * Whether two settings place the text of a manuscript and its banner in the same way.
  */
 export function drawsSamePage(
   left: NovelCompositionSettings,
   right: NovelCompositionSettings,
 ): boolean {
+  const { frames = [] } = left;
+  const { frames: otherFrames = [] } = right;
   const flowKeys = ["lineLengthEm", "linesPerStage", "stagesPerPage"] as const;
   const pageKeys = ["topMm", "bottomMm", "innerMm", "outerMm", "lineGapMm", "stageGapMm"] as const;
   return (
     left.appearance.paperSize === right.appearance.paperSize &&
     left.appearance.fontSizeQ === right.appearance.fontSizeQ &&
     left.offsets.document.leading === right.offsets.document.leading &&
+    frames.length === otherFrames.length &&
+    frames.every((frame, index) => sameFrame(frame, otherFrames[index])) &&
     flowKeys.every((key) => left.flow[key] === right.flow[key]) &&
     pageKeys.every((key) => left.page[key] === right.page[key])
   );
