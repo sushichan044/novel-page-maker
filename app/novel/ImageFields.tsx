@@ -1,4 +1,4 @@
-import { isStartPageNumber, maxStartPageNumber } from "./image-settings";
+import { bleeds, isStartPageNumber, maxStartPageNumber } from "./image-settings";
 import type { ImageSettings } from "./image-settings";
 
 type ImageFieldsProps = Readonly<{
@@ -40,6 +40,34 @@ export function ImageFields({ image, disabled, onChange }: ImageFieldsProps) {
           />
         </label>
       )}
+      <label>
+        開始ページ
+        <select
+          value={image.startPageSide}
+          onChange={(event) => {
+            onChange({ startPageSide: event.currentTarget.value === "left" ? "left" : "right" });
+          }}
+        >
+          <option value="right">右</option>
+          <option value="left">左</option>
+        </select>
+      </label>
+      <label>
+        塗り足し
+        <select
+          value={image.bleedMm}
+          onChange={(event) => {
+            const value = Number(event.currentTarget.value);
+            onChange({ bleedMm: bleeds.find((bleed) => bleed === value) ?? 0 });
+          }}
+        >
+          {bleeds.map((bleed) => (
+            <option key={bleed} value={bleed}>
+              {bleed === 0 ? "なし" : `${bleed}mm`}
+            </option>
+          ))}
+        </select>
+      </label>
       <label>
         画像の形式
         <select

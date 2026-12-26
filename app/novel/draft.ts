@@ -2,11 +2,13 @@ import type { ManuscriptNotation } from "@sushichan044/kg-viewer";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { Banner } from "./banner";
-import { defaultImageSettings, isStartPageNumber } from "./image-settings";
+import { placeCustom } from "./composition-settings";
+import type { PageLayout, Paper } from "./composition-settings";
+import { bleeds, defaultImageSettings, isStartPageNumber } from "./image-settings";
 import type { ImageSettings } from "./image-settings";
 
-export type Paper = "a5" | "a6";
-export type Draft = { source: string; notation: ManuscriptNotation; paper: Paper } & Banner &
+export type Draft = { source: string; notation: ManuscriptNotation } & PageLayout &
+  Banner &
   ImageSettings;
 
 // The source can grow large, so it lives under its own key as plain text. Settings are small and
@@ -20,6 +22,7 @@ type Settings = Omit<Draft, "source">;
 const blankSettings: Settings = {
   notation: "pixiv",
   paper: "a6",
+  custom: null,
   title: "",
   author: "",
   ...defaultImageSettings,
@@ -28,17 +31,47 @@ const blank: Draft = { ...blankSettings, source: "" };
 
 const settingsOf = ({ source: _source, ...settings }: Draft): Settings => settings;
 
+function numbersIn<Key extends string>(
+  value: unknown,
+  keys: readonly Key[],
+): Readonly<Record<Key, number>> | null {
+  if (typeof value !== "object" || value === null) return null;
+  const found: Record<string, unknown> = { ...value };
+  const entries = keys.map((key) => [key, found[key]] as const);
+  return entries.every((entry): entry is readonly [Key, number] => typeof entry[1] === "number")
+    ? (Object.fromEntries(entries) as Record<Key, number>)
+    : null;
+}
+
+function parseCustom(value: unknown, paper: Paper): PageLayout["custom"] {
+  if (typeof value !== "object" || value === null || !("spacing" in value)) return null;
+  const flow = numbersIn("flow" in value ? value.flow : null, [
+    "lineLengthEm",
+    "linesPerStage",
+    "stagesPerPage",
+  ]);
+  const size = numbersIn(value, ["fontSizeQ"]);
+  const margins = numbersIn(value.spacing, ["topMm", "bottomMm", "innerMm", "outerMm"]);
+  if (flow === null || size === null || margins === null) return null;
+  const linePitchQ = numbersIn(value.spacing, ["linePitchQ"])?.linePitchQ ?? null;
+  const stageGapMm = numbersIn(value.spacing, ["stageGapMm"])?.stageGapMm ?? null;
+  const custom = { flow, ...size, spacing: { ...margins, linePitchQ, stageGapMm } };
+  return placeCustom(paper, custom).ok ? custom : null;
+}
+
 function parseSettings(value: unknown): Settings {
   if (typeof value !== "object" || value === null) return blankSettings;
+  const paper =
+    "paper" in value && (value.paper === "a5" || value.paper === "a6")
+      ? value.paper
+      : blankSettings.paper;
   return {
     notation:
       "notation" in value && (value.notation === "kakuyomu" || value.notation === "pixiv")
         ? value.notation
         : blankSettings.notation,
-    paper:
-      "paper" in value && (value.paper === "a5" || value.paper === "a6")
-        ? value.paper
-        : blankSettings.paper,
+    paper,
+    custom: parseCustom("custom" in value ? value.custom : null, paper),
     title: "title" in value && typeof value.title === "string" ? value.title : "",
     author: "author" in value && typeof value.author === "string" ? value.author : "",
     showPageNumber:
@@ -49,6 +82,14 @@ function parseSettings(value: unknown): Settings {
       "startPageNumber" in value && isStartPageNumber(value.startPageNumber)
         ? value.startPageNumber
         : blankSettings.startPageNumber,
+    startPageSide:
+      "startPageSide" in value &&
+      (value.startPageSide === "left" || value.startPageSide === "right")
+        ? value.startPageSide
+        : blankSettings.startPageSide,
+    bleedMm:
+      ("bleedMm" in value ? bleeds.find((bleed) => bleed === value.bleedMm) : undefined) ??
+      blankSettings.bleedMm,
     format:
       "format" in value && (value.format === "png" || value.format === "bmp")
         ? value.format

@@ -2,11 +2,14 @@ import Settings from "~icons/lucide/settings-2";
 
 import type { Banner } from "./banner";
 import { BannerFields } from "./BannerFields";
+import { placeCustom } from "./composition-settings";
+import type { PageLayout } from "./composition-settings";
 import type { Draft } from "./draft";
 import type { ImageSettings } from "./image-settings";
 import { ImageFields } from "./ImageFields";
+import { LayoutFields } from "./LayoutFields";
 
-export type ManuscriptSettings = Pick<Draft, "notation" | "paper">;
+export type ManuscriptSettings = Pick<Draft, "notation" | keyof PageLayout>;
 
 type SettingsMenuProps = {
   settings: ManuscriptSettings;
@@ -54,13 +57,23 @@ export function SettingsMenu({
             disabled={disabled}
             onChange={(event) => {
               const paper = event.currentTarget.value === "a6" ? "a6" : "a5";
-              onSettingsChange({ ...settings, paper });
+              // A layout made for the other paper may not fit on this one.
+              const { custom } = settings;
+              const fits = custom !== null && placeCustom(paper, custom).ok;
+              onSettingsChange({ ...settings, paper, custom: fits ? custom : null });
             }}
           >
             <option value="a5">A5</option>
             <option value="a6">A6</option>
           </select>
         </label>
+        <LayoutFields
+          layout={settings}
+          disabled={disabled}
+          onChange={(custom) => {
+            onSettingsChange({ ...settings, custom });
+          }}
+        />
         <BannerFields banner={banner} disabled={disabled} onChange={onBannerChange} />
         <ImageFields image={image} disabled={disabled} onChange={onImageChange} />
       </div>

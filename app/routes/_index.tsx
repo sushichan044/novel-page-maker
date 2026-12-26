@@ -5,7 +5,7 @@ import { useRef, useState, useTransition } from "react";
 import { flushSync } from "react-dom";
 
 import { creditLines } from "../novel/banner";
-import { compositionSettings } from "../novel/composition-settings";
+import { compositionSettings, drawsSamePage } from "../novel/composition-settings";
 import { restoreDraft, useDraft } from "../novel/draft";
 import { ManuscriptEditor } from "../novel/Editor";
 import type { ManuscriptEditorHandle } from "../novel/Editor";
@@ -38,7 +38,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
   const editor = useRef<ManuscriptEditorHandle>(null);
   const viewer = useRef<NovelViewHandle>(null);
 
-  const settings = compositionSettings(draft.paper, creditLines(draft));
+  const settings = compositionSettings(draft, creditLines(draft));
   const { output, pending, failure, retry, results } = useManuscript({
     source: draft.source,
     notation: draft.notation,
@@ -49,8 +49,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
   const empty = draft.source.trim() === "";
   const upToDate =
     output?.composed.parsed.source === draft.source &&
-    output.composed.settings.appearance.paperSize === settings.appearance.paperSize &&
-    output.composed.settings.offsets.document.leading === settings.offsets.document.leading &&
+    drawsSamePage(output.composed.settings, settings) &&
     !pending &&
     failure === null;
   const current = !empty && upToDate ? output : null;

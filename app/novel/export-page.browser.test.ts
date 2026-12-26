@@ -137,6 +137,14 @@ test("leaves the page number out of the image when it is turned off", async () =
   expect(plain.dark).toBeLessThan(numbered.dark);
 });
 
+test("adds the bleed around the finished page", async () => {
+  const { blob } = await exportShort({ paper: "a6", page: 0, banner: noBanner }, { bleedMm: 3 });
+
+  const { width, height } = await readImage(blob);
+
+  expect([width, height]).toEqual([2622, 3638]);
+});
+
 test("exports every page as BMP with its alt text", async () => {
   const banner = { title: "猫", author: "" };
 

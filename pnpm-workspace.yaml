@@ -41,6 +41,10 @@ minimumReleaseAgeExclude:
 blockExoticSubdeps: true
 
 overrides:
+  # Preview build of https://github.com/sushichan044/kg/pull/268. Its viewer names its core by URL, which
+  # blockExoticSubdeps refuses, so drop that entry and let the viewer find the core in package.json.
+  # Remove this when going back to a released version.
+  "@sushichan044/kg-viewer>@sushichan044/kg-core": "-"
   vite@*: catalog:dev
   vitest@*: catalog:dev
 

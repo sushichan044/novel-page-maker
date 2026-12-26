@@ -92,6 +92,8 @@
   right: 0;
   top: 100%;
   width: max-content;
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
   display: grid;
   gap: 0.65rem;
   padding: 0.8rem;
@@ -248,6 +250,16 @@
 }
 .novel-setting-fields legend {
   font-size: 0.8rem;
+}
+/* The message must not widen the panel. */
+.novel-setting-fields p {
+  width: 0;
+  min-width: 100%;
+}
+.novel-setting-fields button {
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.25rem;
+  padding: 0.4rem;
 }
 .novel-setting-fields input:not([type="checkbox"]) {
   width: min(11rem, 36vw);

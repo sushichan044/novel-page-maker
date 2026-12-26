@@ -23,7 +23,7 @@ export async function exportImages({
   output: { composed, typography },
   page,
   banner,
-  image: { format, showPageNumber, startPageNumber },
+  image: { format, showPageNumber, startPageNumber, startPageSide, bleedMm },
   signal,
   onProgress,
 }: ExportOptions) {
@@ -34,6 +34,8 @@ export async function exportImages({
     format,
     showPageNumber,
     startPageNumber,
+    startPageSide,
+    bleedMm,
     signal,
     ...(page === null ? {} : { pages: [page] }),
     decoratePage: (paper, index) => {
