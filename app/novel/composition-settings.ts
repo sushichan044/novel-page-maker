@@ -13,7 +13,8 @@ export type CustomLayout = Readonly<{
   flow: NovelCompositionSettings["flow"];
   fontSizeQ: number;
   /**
-   * Margins from the finished edge. A gap that is `null` fills the area inside them.
+   * Margins from the finished edge. A line pitch or a stage gap that is `null` fills the area
+   * inside them.
    */
   spacing: Required<PageSpacing>;
 }>;
@@ -72,6 +73,13 @@ export function compositionSettings(
 }
 
 /**
+ * Distance from the center of one line to the next.
+ */
+export function linePitchQ({ appearance, page }: NovelCompositionSettings): number {
+  return appearance.fontSizeQ + page.lineGapMm * 4;
+}
+
+/**
  * The paper's standard layout, as the starting point for a custom one.
  */
 export function standardCustom(paper: Paper): CustomLayout {
@@ -80,7 +88,7 @@ export function standardCustom(paper: Paper): CustomLayout {
   return {
     flow,
     fontSizeQ: appearance.fontSizeQ,
-    spacing: { topMm, bottomMm, innerMm, outerMm, lineGapMm: null, stageGapMm: null },
+    spacing: { topMm, bottomMm, innerMm, outerMm, linePitchQ: null, stageGapMm: null },
   };
 }
 

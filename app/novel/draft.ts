@@ -53,9 +53,9 @@ function parseCustom(value: unknown, paper: Paper): PageLayout["custom"] {
   const size = numbersIn(value, ["fontSizeQ"]);
   const margins = numbersIn(value.spacing, ["topMm", "bottomMm", "innerMm", "outerMm"]);
   if (flow === null || size === null || margins === null) return null;
-  const lineGapMm = numbersIn(value.spacing, ["lineGapMm"])?.lineGapMm ?? null;
+  const linePitchQ = numbersIn(value.spacing, ["linePitchQ"])?.linePitchQ ?? null;
   const stageGapMm = numbersIn(value.spacing, ["stageGapMm"])?.stageGapMm ?? null;
-  const custom = { flow, ...size, spacing: { ...margins, lineGapMm, stageGapMm } };
+  const custom = { flow, ...size, spacing: { ...margins, linePitchQ, stageGapMm } };
   return placeCustom(paper, custom).ok ? custom : null;
 }
 

@@ -218,11 +218,11 @@ importers:
         specifier: 1.9.0
         version: 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@sushichan044/kg-core':
-        specifier: https://pkg.pr.new/@sushichan044/kg-core@187e30a
-        version: https://pkg.pr.new/@sushichan044/kg-core@187e30a(typescript@7.0.2)
+        specifier: https://pkg.pr.new/@sushichan044/kg-core@6074bb0
+        version: https://pkg.pr.new/@sushichan044/kg-core@6074bb0(typescript@7.0.2)
       '@sushichan044/kg-viewer':
-        specifier: https://pkg.pr.new/@sushichan044/kg-viewer@187e30a
-        version: https://pkg.pr.new/@sushichan044/kg-viewer@187e30a(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: https://pkg.pr.new/@sushichan044/kg-viewer@6074bb0
+        version: https://pkg.pr.new/@sushichan044/kg-viewer@6074bb0(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tiptap/core':
         specifier: 3.35.1
         version: 3.35.1(@tiptap/pm@3.35.1)
@@ -1182,13 +1182,13 @@ packages:
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
 
-  '@sushichan044/kg-core@https://pkg.pr.new/@sushichan044/kg-core@187e30a':
-    resolution: {integrity: sha512-zKQUxcdOv1UU25cg4BOfdl/B5avoVOPoFs3ErKGghMjY8JSWlRZROy69A1bOlnQRQjjHBQV13bTxqgLWGJU3uQ==, tarball: https://pkg.pr.new/@sushichan044/kg-core@187e30a}
+  '@sushichan044/kg-core@https://pkg.pr.new/@sushichan044/kg-core@6074bb0':
+    resolution: {integrity: sha512-hCgH+49SFYT6TbK1HejbBBic11SJYvgPLtjOcuTjh8hDF8LQWrPY9IRmmkqc/nKxvLoQEq68B5UZSztcVPTRmw==, tarball: https://pkg.pr.new/@sushichan044/kg-core@6074bb0}
     version: 0.16.0
     engines: {node: '>=22.12.0'}
 
-  '@sushichan044/kg-viewer@https://pkg.pr.new/@sushichan044/kg-viewer@187e30a':
-    resolution: {integrity: sha512-KvIwibxrbnVHD07mlLkWYYZNcMWsHN4gZ2HJ5eZGGSEByL39tSxUvsZof8tKhY7nxClxeUZgpajSZiKb5pTWyA==, tarball: https://pkg.pr.new/@sushichan044/kg-viewer@187e30a}
+  '@sushichan044/kg-viewer@https://pkg.pr.new/@sushichan044/kg-viewer@6074bb0':
+    resolution: {integrity: sha512-2OHCpnLXlrtZbQgEnLXnmlLN+uckgkct9YMvD6CzBR+VACzXmbTsrmQfxPrq1d2sJuhnTbn7qrsLBOiWENTIZw==, tarball: https://pkg.pr.new/@sushichan044/kg-viewer@6074bb0}
     version: 0.16.0
     engines: {node: '>=22.12.0'}
     peerDependencies:
@@ -3490,14 +3490,14 @@ snapshots:
 
   '@speed-highlight/core@1.2.24': {}
 
-  '@sushichan044/kg-core@https://pkg.pr.new/@sushichan044/kg-core@187e30a(typescript@7.0.2)':
+  '@sushichan044/kg-core@https://pkg.pr.new/@sushichan044/kg-core@6074bb0(typescript@7.0.2)':
     dependencies:
       get-east-asian-width: 1.7.0
       valibot: 1.5.0(typescript@7.0.2)
     transitivePeerDependencies:
       - typescript
 
-  '@sushichan044/kg-viewer@https://pkg.pr.new/@sushichan044/kg-viewer@187e30a(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@sushichan044/kg-viewer@https://pkg.pr.new/@sushichan044/kg-viewer@6074bb0(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@base-ui/react': 1.9.0(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/react': 19.3.3

@@ -166,6 +166,15 @@ test("keeps the characters and lines when the margins change, unless asked to fi
 
   await expect.element(screen.getByText(/地18\.55mm、小口10mmになります。/u)).toBeVisible();
 
+  await field("行送り（Q）").fill("21");
+  await field("文字サイズ（Q）").fill("12");
+
+  // 23 lines of 12Q (3 mm) at a pitch of 21Q (5.25 mm) take 118.5 of the 123 mm.
+  await expect.element(screen.getByText(/小口14\.5mmになります。/u)).toBeVisible();
+  await expect.element(field("行送り（Q）")).toHaveValue(21);
+
+  await field("文字サイズ（Q）").fill("12.7");
+  await field("行送り（Q）").fill("");
   await screen.getByRole("button", { name: "字数と行数を余白いっぱいにする" }).click();
 
   await expect.element(field("1行の字数")).toHaveValue(28);

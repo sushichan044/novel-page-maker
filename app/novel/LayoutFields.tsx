@@ -5,6 +5,7 @@ import { useState } from "react";
 import {
   compositionSettings,
   fillCustom,
+  linePitchQ,
   placeCustom,
   standardCustom,
 } from "./composition-settings";
@@ -25,8 +26,8 @@ const edges = [
 ] as const;
 
 const gaps = [
-  ["lineGapMm", "行間"],
-  ["stageGapMm", "段間"],
+  ["linePitchQ", "行送り（Q）"],
+  ["stageGapMm", "段間（mm）"],
 ] as const;
 
 const rounded = (length: number) => Number(length.toFixed(2));
@@ -34,7 +35,7 @@ const rounded = (length: number) => Number(length.toFixed(2));
 function refusal(error: PageFitError): string {
   if (error.kind === "InvalidSettings") {
     const { lineLengthEm, linesPerStage, stagesPerPage } = NovelFlowSettings.ranges;
-    return `字数は${lineLengthEm.min}〜${lineLengthEm.max}、行数は${linesPerStage.min}〜${linesPerStage.max}、段数は${stagesPerPage.min}〜${stagesPerPage.max}、行間は文字の半分以上で組めます。`;
+    return `字数は${lineLengthEm.min}〜${lineLengthEm.max}、行数は${linesPerStage.min}〜${linesPerStage.max}、段数は${stagesPerPage.min}〜${stagesPerPage.max}、行送りは文字サイズの1.5倍以上で組めます。`;
   }
   const short = [
     { side: "横", mm: error.widthMm },
@@ -60,7 +61,9 @@ export function LayoutFields({ layout, disabled, onChange }: LayoutFieldsProps) 
   const pending = draft?.base.paper === paper && draft.base.custom === saved ? draft.value : null;
   const custom = pending ?? saved;
   const placed = custom === null ? null : placeCustom(paper, custom);
-  const { flow, page } = compositionSettings(layout, 0);
+  const current = compositionSettings(layout, 0);
+  const { flow, page } = current;
+  const automatic = { linePitchQ: linePitchQ(current), stageGapMm: page.stageGapMm };
 
   const change = (next: CustomLayout) => {
     if (placeCustom(paper, next).ok) {
@@ -119,13 +122,13 @@ export function LayoutFields({ layout, disabled, onChange }: LayoutFieldsProps) 
             />
           ))}
           {gaps
-            .filter(([key]) => key === "lineGapMm" || custom.flow.stagesPerPage > 1)
+            .filter(([key]) => key === "linePitchQ" || custom.flow.stagesPerPage > 1)
             .map(([key, label]) => (
               <NumberField
                 key={key}
-                label={`${label}（mm）`}
+                label={label}
                 value={custom.spacing[key]}
-                automatic={pending === null ? `自動 ${rounded(page[key])}` : "自動"}
+                automatic={pending === null ? `自動 ${rounded(automatic[key])}` : "自動"}
                 onChange={(value) => {
                   change({ ...custom, spacing: { ...custom.spacing, [key]: value } });
                 }}
