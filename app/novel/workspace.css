@@ -92,6 +92,8 @@
   right: 0;
   top: 100%;
   width: max-content;
+  max-height: calc(100dvh - 5rem);
+  overflow-y: auto;
   display: grid;
   gap: 0.65rem;
   padding: 0.8rem;
