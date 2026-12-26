@@ -3,7 +3,7 @@ import { exportPageImages, exportPdf } from "@sushichan044/kg-viewer/export";
 import type { MissingGlyph } from "@sushichan044/kg-viewer/export";
 import { strToU8, zipSync } from "fflate";
 
-import { applyCredits, bannerText } from "./banner";
+import { bannerText } from "./banner";
 import type { Banner } from "./banner";
 import { archiveName, downloadFile, pageAlt, pageStem } from "./export-page";
 import type { ExportFormat, ExportSettings } from "./export-settings";
@@ -75,9 +75,6 @@ async function saveImages(
     bleedMm,
     signal,
     ...(page === null ? {} : { pages: [page] }),
-    decoratePage: (paper, index) => {
-      if (index === 0) applyCredits(paper, banner, typography.fontPreset);
-    },
   });
 
   const entries: Record<string, Uint8Array> = {};

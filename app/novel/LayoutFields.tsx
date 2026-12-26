@@ -60,7 +60,7 @@ export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
   const pending = draft?.base.paper === paper && draft.base.custom === saved ? draft.value : null;
   const custom = pending ?? saved;
   const placed = custom === null ? null : placeCustom(paper, custom);
-  const current = compositionSettings(layout, 0);
+  const current = compositionSettings(layout);
   const { flow, page } = current;
   const automatic = { linePitchQ: linePitchQ(current), stageGapMm: page.stageGapMm };
 

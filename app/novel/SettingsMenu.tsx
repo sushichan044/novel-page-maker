@@ -14,6 +14,7 @@ export type ManuscriptSettings = Pick<Draft, "notation" | keyof PageLayout>;
 type SettingsMenuProps = {
   settings: ManuscriptSettings;
   banner: Banner;
+  bannerOverflows: boolean;
   page: PageSettings;
   onSettingsChange: (settings: ManuscriptSettings) => void;
   onBannerChange: (patch: Partial<Banner>) => void;
@@ -23,6 +24,7 @@ type SettingsMenuProps = {
 export function SettingsMenu({
   settings,
   banner,
+  bannerOverflows,
   page,
   onSettingsChange,
   onBannerChange,
@@ -72,7 +74,7 @@ export function SettingsMenu({
             onSettingsChange({ ...settings, custom });
           }}
         />
-        <BannerFields banner={banner} onChange={onBannerChange} />
+        <BannerFields banner={banner} overflows={bannerOverflows} onChange={onBannerChange} />
         <PageFields page={page} onChange={onPageChange} />
       </div>
     </details>

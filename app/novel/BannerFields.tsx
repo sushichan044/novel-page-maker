@@ -2,10 +2,14 @@ import type { Banner } from "./banner";
 
 type BannerFieldsProps = {
   banner: Banner;
+  /**
+   * Whether the text does not fit on its lines.
+   */
+  overflows: boolean;
   onChange: (patch: Partial<Banner>) => void;
 };
 
-export function BannerFields({ banner, onChange }: BannerFieldsProps) {
+export function BannerFields({ banner, overflows, onChange }: BannerFieldsProps) {
   return (
     <fieldset className="novel-setting-fields">
       <legend>先頭ページの見出し</legend>
@@ -29,6 +33,7 @@ export function BannerFields({ banner, onChange }: BannerFieldsProps) {
           }}
         />
       </label>
+      {overflows && <p role="alert">長すぎて、見出しの行に収まっていません。</p>}
     </fieldset>
   );
 }

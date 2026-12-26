@@ -1,5 +1,4 @@
-import { prepareTextForFont } from "@sushichan044/kg-core";
-import type { NovelCompositionSettings } from "@sushichan044/kg-core";
+import type { NovelCompositionSettings, TextFrame } from "@sushichan044/kg-core";
 
 export type Banner = Readonly<{ title: string; author: string }>;
 
@@ -18,49 +17,41 @@ export function bannerText(banner: Banner): string[] {
 }
 
 /**
- * Number of lines reserved before the body. The title and the author each take a line followed by a
- * blank line, so the reserved width is always a whole number of lines whichever of the two is
- * filled in.
+ * Lines for each credit. The second one stays blank unless the title folds.
  */
-export function creditLines(banner: Banner): 0 | 2 | 4 {
-  const count = credits(banner).length;
-  if (count === 2) return 4;
-  return count === 1 ? 2 : 0;
-}
-
-export function withCreditLines(
-  settings: NovelCompositionSettings,
-  lines: number,
-): NovelCompositionSettings {
-  return {
-    ...settings,
-    offsets: { ...settings.offsets, document: { leading: lines, trailing: 0 } },
-  };
-}
+const linesPerCredit = 2;
+const titleScale = 1.3;
 
 /**
- * Draw the title and the author on the lines reserved by `creditLines`. The title takes the first
- * line and the author the third line, or the first line when the title is empty.
+ * Put the title and the author in frames on the first page, and keep the body off their lines. Two
+ * credits take four lines and one takes two, so the body always starts on a whole line.
  */
-export function applyCredits(
-  page: HTMLElement,
+export function withBanner(
+  settings: NovelCompositionSettings,
   banner: Banner,
-  fontPreset: Parameters<typeof prepareTextForFont>[1],
-): () => void {
-  const lines = page.querySelectorAll<HTMLElement>(".kgv-stage:first-child > .kgv-line");
-  const targets = credits(banner).flatMap((credit, index) => {
-    const line = lines[index * 2];
-    return line === undefined ? [] : [{ credit, line }];
+): NovelCompositionSettings {
+  const { flow, appearance, offsets, page } = settings;
+  const entries = credits(banner);
+  const cellMm = appearance.fontSizeQ / 4;
+  const pitchMm = cellMm + page.lineGapMm;
+
+  const frames = entries.map(({ kind, text }, index): TextFrame => {
+    const lines = kind === "title" ? linesPerCredit : 1;
+    const scale = kind === "title" ? titleScale : 1;
+    return {
+      page: "first",
+      text,
+      // Center the first line of the frame on the line of the body that it stands for.
+      rightMm: index * linesPerCredit * pitchMm - (cellMm * (scale - 1)) / 2,
+      topMm: 0,
+      widthMm: (lines - 1) * pitchMm + cellMm * scale,
+      heightMm: flow.lineLengthEm * cellMm,
+      fontSizeQ: appearance.fontSizeQ * scale,
+      linePitchQ: pitchMm * 4,
+      align: kind === "title" ? "start" : "end",
+    };
   });
 
-  for (const { credit, line } of targets) {
-    line.dataset["creditKind"] = credit.kind;
-    line.dataset["creditText"] = prepareTextForFont(credit.text, fontPreset);
-  }
-  return () => {
-    for (const { line } of targets) {
-      delete line.dataset["creditKind"];
-      delete line.dataset["creditText"];
-    }
-  };
+  const leading = entries.length * linesPerCredit;
+  return { ...settings, offsets: { ...offsets, document: { leading, trailing: 0 } }, frames };
 }

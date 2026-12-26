@@ -24,8 +24,8 @@ test("previews the restored draft on its own paper", async () => {
 
   await expect
     .poll(() => screen.container.querySelectorAll(".kgv-glyph").length, { timeout: 10_000 })
-    .toBe(5);
-  expect(screen.container.querySelectorAll("[data-credit-text]")).toHaveLength(2);
+    // The body, the title, and the author.
+    .toBe(5 + 2 + 2);
   await expect
     .element(screen.getByRole("textbox", { name: "原稿本文" }))
     .toHaveTextContent("本文です。");
@@ -246,7 +246,6 @@ test("exports every page as one PDF with the chosen bleed", async () => {
   const files = catchDownloads();
   const dialog = await openExport(longDraft.source);
   await expect.element(dialog.getByRole("group", { name: "ページ" })).not.toBeInTheDocument();
-  await expect.element(dialog.getByText("PDFにはまだ入りません", { exact: false })).toBeVisible();
   await dialog.getByText("3mm").click();
 
   await dialog.getByRole("button", { name: "書き出す" }).click();
@@ -281,4 +280,18 @@ test("exports only the visible page as an image", async () => {
 
   await expect.element(dialog.getByText("書き出しました")).toBeVisible();
   expect(files.map(({ name }) => name)).toEqual(["001.png"]);
+});
+
+test("reports the characters of the title that keep it out of the PDF", async () => {
+  await resizeWindow(1280, 800);
+  const screen = await render(
+    <Home loaderData={{ ...longDraft, source: "本文です。", title: "題名🐈" }} />,
+  );
+  await screen.getByRole("button", { name: "書き出し" }).click({ timeout: 10_000 });
+  const dialog = screen.getByRole("dialog", { name: "書き出し" });
+  await dialog.getByText("PDF", { exact: true }).click();
+
+  await dialog.getByRole("button", { name: "書き出す" }).click();
+
+  await expect.element(dialog.getByText("「🐈」（1ページ目）", { exact: false })).toBeVisible();
 });

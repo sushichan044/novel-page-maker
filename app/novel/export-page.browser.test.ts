@@ -8,7 +8,7 @@ import {
 import { unzipSync } from "fflate";
 import { assert, expect, test, vi } from "vite-plus/test";
 
-import { creditLines, withCreditLines } from "./banner";
+import { withBanner } from "./banner";
 import { exportFiles } from "./export-files";
 
 import "@sushichan044/kg-viewer/styles.css";
@@ -54,10 +54,9 @@ async function exportShort(
   assert(parsed.ok);
   const result = composeManuscript(parsed.value, {
     composer: novelComposer,
-    // Reserve the credit lines for every capture so only the credit text differs.
-    settings: NovelCompositionSettings.forPaper(
-      options.paper,
-      withCreditLines(NovelCompositionSettings.defaults, 2),
+    settings: withBanner(
+      NovelCompositionSettings.forPaper(options.paper, NovelCompositionSettings.defaults),
+      options.banner,
     ),
   });
   assert(result.ok);
@@ -170,6 +169,34 @@ test.each([
 ])(
   "reserves $expected lines for title '$title' and author '$author'",
   ({ expected, ...banner }) => {
-    expect(creditLines(banner)).toBe(expected);
+    const { offsets } = withBanner(NovelCompositionSettings.defaults, banner);
+
+    expect(offsets.document.leading).toBe(expected);
   },
 );
+
+test("folds a long title on the blank line after it, and reports a longer one", () => {
+  const overflows = (length: number) => {
+    const parsed = parseManuscript("本文");
+    assert(parsed.ok);
+    const composed = composeManuscript(parsed.value, {
+      composer: novelComposer,
+      settings: withBanner(NovelCompositionSettings.defaults, {
+        title: "題".repeat(length),
+        author: "著者",
+      }),
+    });
+    assert(composed.ok);
+    return composed.value.layout.frames.map((frame) => [frame.lines.length, frame.overflows]);
+  };
+
+  // A line of 27 characters holds 20 of the title's.
+  expect(overflows(40)).toEqual([
+    [2, false],
+    [1, false],
+  ]);
+  expect(overflows(41)).toEqual([
+    [3, true],
+    [1, false],
+  ]);
+});

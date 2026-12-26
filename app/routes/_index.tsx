@@ -4,7 +4,7 @@ import type { NovelViewHandle } from "@sushichan044/kg-viewer";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { creditLines } from "../novel/banner";
+import { withBanner } from "../novel/banner";
 import { compositionSettings, drawsSamePage } from "../novel/composition-settings";
 import { restoreDraft, useDraft } from "../novel/draft";
 import type { Draft } from "../novel/draft";
@@ -38,7 +38,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
   const editor = useRef<ManuscriptEditorHandle>(null);
   const viewer = useRef<NovelViewHandle>(null);
 
-  const settings = compositionSettings(draft, creditLines(draft));
+  const settings = withBanner(compositionSettings(draft), draft);
   const { output, pending, failure, retry, results } = useManuscript({
     source: draft.source,
     notation: draft.notation,
@@ -82,6 +82,9 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
           <SettingsMenu
             settings={draft}
             banner={draft}
+            bannerOverflows={
+              output?.composed.layout.frames.some(({ overflows }) => overflows) === true
+            }
             page={draft}
             onSettingsChange={updateSettings}
             onBannerChange={patchDraft}
@@ -119,7 +122,6 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
         <Preview
           output={empty ? null : output}
           settings={settings}
-          banner={draft}
           page={draft}
           state={empty || upToDate ? "current" : failure === null ? "composing" : "failed"}
           onRetry={retry}

@@ -274,33 +274,6 @@
   font-size: 16px;
 }
 
-/* 予約した先頭の行に、タイトルと著者名を縦書きで描く。 */
-.kgv-line[data-credit-text]::after {
-  content: attr(data-credit-text);
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-  font-family: var(--kgv-manuscript-font);
-  font-feature-settings: var(--kgv-font-features);
-  font-synthesis: var(--kgv-font-synthesis);
-  font-weight: 400;
-}
-.kgv-line[data-credit-kind="title"]::after {
-  justify-content: flex-start;
-  font-size: calc(var(--kgv-cell-size) * 1.3);
-}
-.kgv-line[data-credit-kind="author"]::after {
-  justify-content: flex-end;
-  font-size: var(--kgv-cell-size);
-}
-
 /* スクロールバーは表示したまま、トラックを透明にして溝(gutter)を見せない。 */
 .novel-writing,
 .novel-preview .kgv-viewport {

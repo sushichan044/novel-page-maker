@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import type { ReactNode } from "react";
 import DownloadIcon from "~icons/lucide/download";
 
-import { bannerText } from "./banner";
 import type { Banner } from "./banner";
 import type { Paper } from "./composition-settings";
 import { downloadFile, pageAlt, pageStem } from "./export-page";
@@ -200,12 +199,6 @@ export function ExportDialog({
                   : `${page + 1}ページ目を1枚の画像にします。`
             }`}
           </p>
-          {/* kg cannot draw them in a PDF yet. */}
-          {format === "pdf" && bannerText(banner).length > 0 && (
-            <p className="novel-export-note">
-              先頭ページのタイトルと著者名は、PDFにはまだ入りません。その分の行は空きます。
-            </p>
-          )}
           {format !== "pdf" && range === "page" && (
             <button className="novel-export-alt" type="button" onClick={downloadAlt}>
               このページのaltテキストを保存
