@@ -55,6 +55,7 @@ export function Preview({
         showGrid={false}
         showPageNumber={image.showPageNumber}
         startPageNumber={image.startPageNumber}
+        startPageSide={image.startPageSide}
         onViewEvent={(event) => {
           onPageChange(event.page);
         }}
