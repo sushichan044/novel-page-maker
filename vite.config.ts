@@ -135,7 +135,7 @@ export default defineConfig((env) => ({
       "@sushichan044/kg-viewer/tiptap",
       "@tiptap/react",
       "@tiptap/starter-kit",
-      "@zumer/snapdom",
+      "@sushichan044/kg-viewer > @zumer/snapdom",
       "fflate",
       "react",
       "react/compiler-runtime",

@@ -2,9 +2,12 @@ import type { ManuscriptNotation } from "@sushichan044/kg-viewer";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { Banner } from "./banner";
+import { defaultImageSettings, isStartPageNumber } from "./image-settings";
+import type { ImageSettings } from "./image-settings";
 
 export type Paper = "a5" | "a6";
-export type Draft = { source: string; notation: ManuscriptNotation; paper: Paper } & Banner;
+export type Draft = { source: string; notation: ManuscriptNotation; paper: Paper } & Banner &
+  ImageSettings;
 
 // The source can grow large, so it lives under its own key as plain text. Settings are small and
 // are rewritten far more cheaply when they change on their own.
@@ -14,7 +17,13 @@ const legacyKey = "novel-page-maker:draft:v1";
 
 type Settings = Omit<Draft, "source">;
 
-const blankSettings: Settings = { notation: "pixiv", paper: "a6", title: "", author: "" };
+const blankSettings: Settings = {
+  notation: "pixiv",
+  paper: "a6",
+  title: "",
+  author: "",
+  ...defaultImageSettings,
+};
 const blank: Draft = { ...blankSettings, source: "" };
 
 const settingsOf = ({ source: _source, ...settings }: Draft): Settings => settings;
@@ -32,6 +41,18 @@ function parseSettings(value: unknown): Settings {
         : blankSettings.paper,
     title: "title" in value && typeof value.title === "string" ? value.title : "",
     author: "author" in value && typeof value.author === "string" ? value.author : "",
+    showPageNumber:
+      "showPageNumber" in value && typeof value.showPageNumber === "boolean"
+        ? value.showPageNumber
+        : blankSettings.showPageNumber,
+    startPageNumber:
+      "startPageNumber" in value && isStartPageNumber(value.startPageNumber)
+        ? value.startPageNumber
+        : blankSettings.startPageNumber,
+    format:
+      "format" in value && (value.format === "png" || value.format === "bmp")
+        ? value.format
+        : blankSettings.format,
   };
 }
 

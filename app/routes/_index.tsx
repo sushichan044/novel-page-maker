@@ -79,14 +79,19 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
           <SettingsMenu
             settings={draft}
             banner={draft}
+            image={draft}
             disabled={exporting}
             onSettingsChange={updateSettings}
             onBannerChange={(patch) => {
               setDraft((previous) => ({ ...previous, ...patch }));
             }}
+            onImageChange={(patch) => {
+              setDraft((previous) => ({ ...previous, ...patch }));
+            }}
           />
           <ExportControls
             banner={draft}
+            image={draft}
             output={current}
             page={page}
             busy={exporting}
@@ -117,6 +122,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
           output={empty ? null : output}
           settings={settings}
           banner={draft}
+          image={draft}
           state={empty || upToDate ? "current" : failure === null ? "composing" : "failed"}
           onRetry={retry}
           onPageChange={setPage}

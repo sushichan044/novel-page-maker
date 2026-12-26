@@ -4,15 +4,7 @@ import type {
   ManuscriptResults,
   SourcePosition,
 } from "@sushichan044/kg-viewer";
-import {
-  LineNumbers,
-  ManuscriptDiagnostics,
-  ManuscriptNotation,
-  ManuscriptUpdate,
-  ParagraphIndent,
-  PlainText,
-  toManuscriptContent,
-} from "@sushichan044/kg-viewer/tiptap";
+import { ManuscriptKit, toManuscriptContent } from "@sushichan044/kg-viewer/tiptap";
 import type { HoveredDiagnostics } from "@sushichan044/kg-viewer/tiptap";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -73,12 +65,11 @@ export function ManuscriptEditor({
   const [hovered, setHovered] = useState<HoveredDiagnostics | null>(null);
   const [extensions] = useState(() => [
     starterKit,
-    PlainText,
-    LineNumbers,
-    ParagraphIndent,
-    ManuscriptNotation.configure({ notation: initialNotation, dimMarkers: true }),
-    ManuscriptUpdate.configure({ onSourceChange, onCaretChange: onCaretChange ?? null }),
-    ManuscriptDiagnostics.configure({ results, onHover: setHovered }),
+    ManuscriptKit.configure({
+      manuscriptNotation: { notation: initialNotation, dimMarkers: true },
+      manuscriptUpdate: { onSourceChange, onCaretChange: onCaretChange ?? null },
+      manuscriptDiagnostics: { results, onHover: setHovered },
+    }),
   ]);
   const [initialContent] = useState(() => toManuscriptContent(initialSource));
   const editor = useEditor({

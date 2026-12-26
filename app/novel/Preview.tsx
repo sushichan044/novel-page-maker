@@ -6,6 +6,7 @@ import type { Ref } from "react";
 
 import { applyCredits } from "./banner";
 import type { Banner } from "./banner";
+import type { ImageSettings } from "./image-settings";
 
 type PreviewProps = Readonly<{
   /**
@@ -14,6 +15,7 @@ type PreviewProps = Readonly<{
   output: ManuscriptOutput | null;
   settings: NovelCompositionSettings;
   banner: Banner;
+  image: ImageSettings;
   state: "current" | "composing" | "failed";
   onRetry: () => void;
   onPageChange: (page: number) => void;
@@ -24,6 +26,7 @@ export function Preview({
   output,
   settings,
   banner,
+  image,
   state,
   onRetry,
   onPageChange,
@@ -50,6 +53,8 @@ export function Preview({
         diagnostics={output?.diagnostics}
         fit
         showGrid={false}
+        showPageNumber={image.showPageNumber}
+        startPageNumber={image.startPageNumber}
         onViewEvent={(event) => {
           onPageChange(event.page);
         }}

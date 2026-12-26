@@ -7,12 +7,14 @@ import StopIcon from "~icons/lucide/square";
 
 import type { Banner } from "./banner";
 import { downloadFile, pageAlt, pageStem } from "./export-page";
+import type { ImageSettings } from "./image-settings";
 
 const loadExport = () => import("./export-images");
 const menuItemClass = "cursor-pointer rounded px-3 py-2 data-highlighted:bg-slate-100";
 
 type ExportControlsProps = {
   banner: Banner;
+  image: ImageSettings;
   /**
    * Null while there is no result that matches the draft.
    */
@@ -24,6 +26,7 @@ type ExportControlsProps = {
 
 export function ExportControls({
   banner,
+  image,
   output,
   page: visiblePage,
   busy,
@@ -62,6 +65,7 @@ export function ExportControls({
           output,
           page: singlePage,
           banner,
+          image,
           signal: controller.signal,
           onProgress: (done, count) => {
             setStatus(`書き出し中 ${done}/${count}`);
@@ -142,7 +146,7 @@ export function ExportControls({
                     runExport(page);
                   }}
                 >
-                  このページの PNG
+                  このページの {image.format.toUpperCase()}
                 </Menu.Item>
                 <Menu.Item className={menuItemClass} onClick={downloadAlt}>
                   このページの alt テキスト
