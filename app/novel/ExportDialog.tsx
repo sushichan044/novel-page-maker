@@ -156,7 +156,11 @@ export function ExportDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="novel-export-backdrop" />
         <Dialog.Popup className="novel-export" initialFocus={startButton}>
-          <Dialog.Title>書き出し</Dialog.Title>
+          <header>
+            <Dialog.Title>書き出し</Dialog.Title>
+            <span>{paper.toUpperCase()}</span>
+            <span>{`${total}ページ`}</span>
+          </header>
           <Choices
             legend="形式"
             name="export-format"
@@ -172,7 +176,7 @@ export function ExportDialog({
               legend="ページ"
               name="export-range"
               options={[
-                { value: "all", label: `全${total}ページ` },
+                { value: "all", label: "全ページ" },
                 { value: "page", label: `${page + 1}ページ目だけ` },
               ]}
               value={range}
@@ -190,15 +194,6 @@ export function ExportDialog({
               onSettingsChange({ bleedMm: value });
             }}
           />
-          <p className="novel-export-note">
-            {`${paper.toUpperCase()}、${
-              format === "pdf"
-                ? `全${total}ページを1つのPDFにします。`
-                : range === "all"
-                  ? "全ページの画像とaltテキストをZIPにまとめます。"
-                  : `${page + 1}ページ目を1枚の画像にします。`
-            }`}
-          </p>
           {format !== "pdf" && range === "page" && (
             <button className="novel-export-alt" type="button" onClick={downloadAlt}>
               このページのaltテキストを保存
