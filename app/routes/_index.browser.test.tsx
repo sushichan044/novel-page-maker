@@ -12,7 +12,7 @@ test("previews the restored draft on its own paper", async () => {
         source: "本文です。",
         notation: "pixiv",
         paper: "a5",
-        margins: null,
+        custom: null,
         title: "題名",
         author: "著者",
         ...defaultImageSettings,
@@ -33,7 +33,7 @@ const longDraft = {
   source: "　本文です。\n".repeat(100),
   notation: "pixiv",
   paper: "a6",
-  margins: null,
+  custom: null,
   title: "",
   author: "",
   ...defaultImageSettings,
@@ -132,7 +132,7 @@ test("applies the margins and the first page's side to the preview", async () =>
   assert(settings);
   await userEvent.click(settings);
 
-  await screen.getByRole("combobox", { name: "余白の決め方" }).selectOptions("指定する");
+  await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
   await screen.getByRole("spinbutton", { name: "天（mm）" }).fill("11");
   await screen.getByRole("spinbutton", { name: "地（mm）" }).fill("9");
   await screen.getByRole("spinbutton", { name: "ノド（mm）" }).fill("15");
@@ -143,19 +143,56 @@ test("applies the margins and the first page's side to the preview", async () =>
   await expect.poll(margins).toEqual({ top: 11, bottom: 9, left: 8, right: 15 });
 });
 
-test("keeps the last usable margins", async () => {
+test("keeps the characters and lines when the margins change, unless asked to fill them", async () => {
+  await resizeWindow(1280, 800);
+  const screen = await render(<Home loaderData={{ ...longDraft, paper: "a5" }} />);
+  const settings = screen.container.querySelector(".novel-settings > summary");
+  assert(settings);
+  await userEvent.click(settings);
+  const field = (name: string) => screen.getByRole("spinbutton", { name });
+  await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
+
+  await field("天（mm）").fill("10");
+  await field("地（mm）").fill("10");
+  await field("ノド（mm）").fill("15");
+  await field("小口（mm）").fill("10");
+
+  await expect.element(screen.getByText("余白ちょうどに組みます。")).toBeVisible();
+  await expect.element(field("1行の字数")).toHaveValue(27);
+  await expect.element(field("1段の行数")).toHaveValue(23);
+  await expect.element(field("段数")).toHaveValue(2);
+
+  await field("段間（mm）").fill("10");
+
+  await expect.element(screen.getByText(/地18\.55mm、小口10mmになります。/u)).toBeVisible();
+
+  await screen.getByRole("button", { name: "字数と行数を余白いっぱいにする" }).click();
+
+  await expect.element(field("1行の字数")).toHaveValue(28);
+  await expect.element(field("1段の行数")).toHaveValue(24);
+});
+
+test("keeps the last layout until the values fit", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={longDraft} />);
   const settings = screen.container.querySelector(".novel-settings > summary");
   assert(settings);
   await userEvent.click(settings);
-  await screen.getByRole("combobox", { name: "余白の決め方" }).selectOptions("指定する");
+  const width = () => screen.container.querySelector(".kgv-page-grid")?.clientWidth;
+  await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
+  await expect.poll(width, { timeout: 10_000 }).toBeGreaterThan(0);
+  const before = width();
   const inner = screen.getByRole("spinbutton", { name: "ノド（mm）" });
 
-  await inner.fill("90");
-  await expect.element(screen.getByText("この余白では本文を組めません。")).toBeVisible();
+  await inner.fill("40");
+  await expect.element(screen.getByRole("alert")).toBeVisible();
   await userEvent.tab();
 
-  await expect.element(inner).toHaveValue(16);
-  await expect.element(screen.getByText("41字×17行×1段")).toBeVisible();
+  await expect.element(inner).toHaveValue(40);
+  expect(width()).toBe(before);
+
+  await screen.getByRole("spinbutton", { name: "1段の行数" }).fill("10");
+
+  await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
+  await expect.poll(width).not.toBe(before);
 });

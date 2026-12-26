@@ -251,6 +251,16 @@
 .novel-setting-fields legend {
   font-size: 0.8rem;
 }
+/* The message must not widen the panel. */
+.novel-setting-fields p {
+  width: 0;
+  min-width: 100%;
+}
+.novel-setting-fields button {
+  border: 1px solid var(--workspace-rule);
+  border-radius: 0.25rem;
+  padding: 0.4rem;
+}
 .novel-setting-fields input:not([type="checkbox"]) {
   width: min(11rem, 36vw);
   min-width: 0;

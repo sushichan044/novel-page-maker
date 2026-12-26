@@ -1,45 +1,87 @@
 import { NovelCompositionSettings } from "@sushichan044/kg-core";
-import type { PageMargins } from "@sushichan044/kg-core";
+import type { ManuscriptResult, PageFitError, PageSpacing } from "@sushichan044/kg-core";
 
 import { withCreditLines } from "./banner";
 
 export type Paper = "a5" | "a6";
+
+/**
+ * The layout chosen by the user. Every value is kept as it is: changing the margins never changes
+ * the characters per line or the lines.
+ */
+export type CustomLayout = Readonly<{
+  flow: NovelCompositionSettings["flow"];
+  fontSizeQ: number;
+  /**
+   * Margins from the finished edge. A gap that is `null` fills the area inside them.
+   */
+  spacing: Required<PageSpacing>;
+}>;
+
 export type PageLayout = Readonly<{
   paper: Paper;
   /**
-   * Margins from the finished edge, or `null` for the standard layout of the paper. The characters
-   * per line and the lines are chosen to fill the area inside them.
+   * `null` for the standard layout of the paper.
    */
-  margins: PageMargins | null;
+  custom: CustomLayout | null;
 }>;
 
-export function compositionSettings(
-  { paper, margins }: PageLayout,
-  leading: number,
-): NovelCompositionSettings {
-  const standard = NovelCompositionSettings.forPaper(
+type Placed = ManuscriptResult<NovelCompositionSettings, PageFitError>;
+
+function standardSettings(paper: Paper, leading = 0): NovelCompositionSettings {
+  return NovelCompositionSettings.forPaper(
     paper,
     withCreditLines(NovelCompositionSettings.defaults, leading),
   );
-  return margins === null ? standard : NovelCompositionSettings.forMargins(margins, standard);
+}
+
+function withCustom(
+  settings: NovelCompositionSettings,
+  { flow, fontSizeQ }: CustomLayout,
+): NovelCompositionSettings {
+  return { ...settings, flow, appearance: { ...settings.appearance, fontSizeQ } };
 }
 
 /**
- * Whether the margins leave enough room for the text.
+ * Place a custom layout on the paper, or tell how much room it lacks.
  */
-export function isUsableLayout(layout: PageLayout): boolean {
-  return NovelCompositionSettings.is(compositionSettings(layout, 0));
+export function placeCustom(paper: Paper, custom: CustomLayout, leading = 0): Placed {
+  return NovelCompositionSettings.forMargins(
+    custom.spacing,
+    withCustom(standardSettings(paper, leading), custom),
+  );
 }
 
 /**
- * Margins of the paper's standard layout, as the starting point for custom ones.
+ * Change the characters per line and the lines to as many as the margins hold.
  */
-export function standardMargins(paper: Paper): PageMargins {
-  const { topMm, bottomMm, innerMm, outerMm } = compositionSettings(
-    { paper, margins: null },
-    0,
-  ).page;
-  return { topMm, bottomMm, innerMm, outerMm };
+export function fillCustom(paper: Paper, custom: CustomLayout): CustomLayout | null {
+  const filled = NovelCompositionSettings.fillMargins(
+    custom.spacing,
+    withCustom(standardSettings(paper), custom),
+  );
+  return filled.ok ? { ...custom, flow: filled.value.flow } : null;
+}
+
+export function compositionSettings(
+  { paper, custom }: PageLayout,
+  leading: number,
+): NovelCompositionSettings {
+  const placed = custom === null ? null : placeCustom(paper, custom, leading);
+  return placed?.ok === true ? placed.value : standardSettings(paper, leading);
+}
+
+/**
+ * The paper's standard layout, as the starting point for a custom one.
+ */
+export function standardCustom(paper: Paper): CustomLayout {
+  const { flow, appearance, page } = standardSettings(paper);
+  const { topMm, bottomMm, innerMm, outerMm } = page;
+  return {
+    flow,
+    fontSizeQ: appearance.fontSizeQ,
+    spacing: { topMm, bottomMm, innerMm, outerMm, lineGapMm: null, stageGapMm: null },
+  };
 }
 
 /**
@@ -49,10 +91,13 @@ export function drawsSamePage(
   left: NovelCompositionSettings,
   right: NovelCompositionSettings,
 ): boolean {
-  const keys = ["topMm", "bottomMm", "innerMm", "outerMm", "lineGapMm", "stageGapMm"] as const;
+  const flowKeys = ["lineLengthEm", "linesPerStage", "stagesPerPage"] as const;
+  const pageKeys = ["topMm", "bottomMm", "innerMm", "outerMm", "lineGapMm", "stageGapMm"] as const;
   return (
     left.appearance.paperSize === right.appearance.paperSize &&
+    left.appearance.fontSizeQ === right.appearance.fontSizeQ &&
     left.offsets.document.leading === right.offsets.document.leading &&
-    keys.every((key) => left.page[key] === right.page[key])
+    flowKeys.every((key) => left.flow[key] === right.flow[key]) &&
+    pageKeys.every((key) => left.page[key] === right.page[key])
   );
 }
