@@ -1,4 +1,4 @@
-import type { NovelCompositionSettings } from "@sushichan044/kg-core";
+import type { ManuscriptDiagnostic, NovelCompositionSettings } from "@sushichan044/kg-core";
 import { NovelViewer } from "@sushichan044/kg-viewer";
 import type { ManuscriptOutput, NovelViewHandle } from "@sushichan044/kg-viewer";
 import type { Ref } from "react";
@@ -13,6 +13,8 @@ type PreviewProps = Readonly<{
   settings: NovelCompositionSettings;
   page: PageSettings;
   state: "current" | "composing" | "failed";
+  activeDiagnosticId: string | null;
+  onDiagnosticSelect: (diagnostic: ManuscriptDiagnostic) => void;
   onRetry: () => void;
   onPageChange: (page: number) => void;
   ref?: Ref<NovelViewHandle>;
@@ -23,6 +25,8 @@ export function Preview({
   settings,
   page,
   state,
+  activeDiagnosticId,
+  onDiagnosticSelect,
   onRetry,
   onPageChange,
   ref,
@@ -36,6 +40,8 @@ export function Preview({
         settings={settings}
         typography={output?.typography}
         diagnostics={output?.diagnostics}
+        activeDiagnosticId={activeDiagnosticId}
+        onDiagnosticSelect={onDiagnosticSelect}
         fit
         showGrid={false}
         showPageNumber={page.showPageNumber}

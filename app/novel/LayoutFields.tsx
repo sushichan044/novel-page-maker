@@ -1,5 +1,4 @@
-import { NovelFlowSettings } from "@sushichan044/kg-core";
-import type { PageFitError } from "@sushichan044/kg-core";
+import { NovelFlowSettings, PageFitError } from "@sushichan044/kg-core";
 import { useState } from "react";
 
 import {
@@ -20,20 +19,6 @@ const edges = [
 ] as const;
 
 const rounded = (length: number) => Number(length.toFixed(2));
-
-function refusal(error: PageFitError): string {
-  if (error.kind === "InvalidSettings") {
-    const { lineLengthEm, linesPerStage, stagesPerPage } = NovelFlowSettings.ranges;
-    return `字数は${lineLengthEm.min}〜${lineLengthEm.max}、行数は${linesPerStage.min}〜${linesPerStage.max}、段数は${stagesPerPage.min}〜${stagesPerPage.max}、行送りは文字サイズの1.5倍以上で組めます。`;
-  }
-  const short = [
-    { side: "横", mm: error.widthMm },
-    { side: "縦", mm: error.heightMm },
-  ]
-    .filter(({ mm }) => mm > 0)
-    .map(({ side, mm }) => `${side}に${Math.ceil(mm * 10) / 10}mm`);
-  return `${short.join("、")}足りません。`;
-}
 
 type LayoutFieldsProps = Readonly<{
   layout: PageLayout;
@@ -130,7 +115,7 @@ export function LayoutFields({ layout, onChange }: LayoutFieldsProps) {
           {custom.flow.stagesPerPage > 1 && gapField("stageGapMm", "段間（mm）")}
           {countField("lineLengthEm", "1行の字数")}
           {countField("linesPerStage", "1段の行数")}
-          {placed?.ok === false && <p role="alert">{refusal(placed.error)}</p>}
+          {placed?.ok === false && <p role="alert">{PageFitError.describe(placed.error)}</p>}
           <button
             type="button"
             onClick={() => {

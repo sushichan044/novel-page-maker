@@ -1,5 +1,11 @@
 import { NovelCompositionSettings } from "@sushichan044/kg-core";
-import type { ManuscriptResult, PageFitError, PageSpacing, TextFrame } from "@sushichan044/kg-core";
+import type {
+  FontPresetId,
+  ManuscriptResult,
+  PageFitError,
+  PageSpacing,
+  TextFrame,
+} from "@sushichan044/kg-core";
 
 export type Paper = "a5" | "a6";
 
@@ -19,6 +25,7 @@ export type CustomLayout = Readonly<{
 
 export type PageLayout = Readonly<{
   paper: Paper;
+  font: FontPresetId;
   /**
    * `null` for the standard layout of the paper.
    */
@@ -59,9 +66,10 @@ export function fillCustom(paper: Paper, custom: CustomLayout): CustomLayout | n
   return filled.ok ? { ...custom, flow: filled.value.flow } : null;
 }
 
-export function compositionSettings({ paper, custom }: PageLayout): NovelCompositionSettings {
+export function compositionSettings({ paper, font, custom }: PageLayout): NovelCompositionSettings {
   const placed = custom === null ? null : placeCustom(paper, custom);
-  return placed?.ok === true ? placed.value : standardSettings(paper);
+  const settings = placed?.ok === true ? placed.value : standardSettings(paper);
+  return { ...settings, appearance: { ...settings.appearance, fontPreset: font } };
 }
 
 /**
@@ -102,6 +110,7 @@ export function drawsSamePage(
   const pageKeys = ["topMm", "bottomMm", "innerMm", "outerMm", "lineGapMm", "stageGapMm"] as const;
   return (
     left.appearance.paperSize === right.appearance.paperSize &&
+    left.appearance.fontPreset === right.appearance.fontPreset &&
     left.appearance.fontSizeQ === right.appearance.fontSizeQ &&
     left.offsets.document.leading === right.offsets.document.leading &&
     frames.length === otherFrames.length &&

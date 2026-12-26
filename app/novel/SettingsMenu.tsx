@@ -1,3 +1,6 @@
+import { FontPreset, FontPresetId } from "@sushichan044/kg-core";
+import type { BuiltInRuleEntries } from "@sushichan044/kg-core/lint";
+import { ProofreadingRules } from "@sushichan044/kg-viewer";
 import Settings from "~icons/lucide/settings-2";
 
 import type { Banner } from "./banner";
@@ -16,9 +19,11 @@ type SettingsMenuProps = {
   banner: Banner;
   bannerOverflows: boolean;
   page: PageSettings;
+  rules: BuiltInRuleEntries;
   onSettingsChange: (settings: ManuscriptSettings) => void;
   onBannerChange: (patch: Partial<Banner>) => void;
   onPageChange: (patch: Partial<PageSettings>) => void;
+  onRulesChange: (rules: BuiltInRuleEntries) => void;
 };
 
 export function SettingsMenu({
@@ -26,9 +31,11 @@ export function SettingsMenu({
   banner,
   bannerOverflows,
   page,
+  rules,
   onSettingsChange,
   onBannerChange,
   onPageChange,
+  onRulesChange,
 }: SettingsMenuProps) {
   return (
     <details className="novel-menu" name="novel-menu">
@@ -68,6 +75,22 @@ export function SettingsMenu({
               <option value="a6">A6</option>
             </select>
           </label>
+          <label>
+            書体
+            <select
+              value={settings.font}
+              onChange={(event) => {
+                const font = event.currentTarget.value;
+                if (FontPresetId.is(font)) onSettingsChange({ ...settings, font });
+              }}
+            >
+              {FontPreset.all.map(({ id, label }) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           <LayoutFields
             layout={settings}
 
@@ -78,6 +101,10 @@ export function SettingsMenu({
         </div>
         <BannerFields banner={banner} overflows={bannerOverflows} onChange={onBannerChange} />
         <PageFields page={page} onChange={onPageChange} />
+        <details className="novel-rules">
+          <summary>校正のルール</summary>
+          <ProofreadingRules rules={rules} onChange={onRulesChange} />
+        </details>
       </div>
     </details>
   );

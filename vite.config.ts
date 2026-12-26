@@ -131,6 +131,7 @@ export default defineConfig((env) => ({
     include: [
       "@base-ui/react/dialog",
       "@sushichan044/kg-core",
+      "@sushichan044/kg-core/lint",
       "@sushichan044/kg-viewer > @base-ui/react/tooltip",
       "@sushichan044/kg-viewer/tiptap",
       "@tiptap/react",

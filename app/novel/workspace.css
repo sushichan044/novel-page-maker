@@ -58,6 +58,7 @@
 .novel-tools > .novel-mode-switch {
   display: none;
 }
+.novel-tools > button[aria-expanded="true"]:not([aria-haspopup]),
 .novel-menu[open] > summary {
   background: #e4e9de;
 }
@@ -115,6 +116,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
+.novel-panes:has(> .novel-lint-panel) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 20rem;
+}
 .novel-writing,
 .novel-preview {
   position: relative;
@@ -151,9 +155,43 @@
   --kgv-diagnostic: #a33b34;
 }
 .novel-lint-panel {
-  width: 24rem;
-  max-height: 60dvh;
+  min-height: 0;
+  overflow: auto;
   padding: 0.75rem 1rem;
+  scrollbar-width: thin;
+  border-inline-start: 1px solid var(--workspace-rule);
+}
+.novel-lint-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.novel-lint-panel h2 {
+  font-weight: 600;
+}
+.novel-lint-panel > header button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-end: -0.7rem;
+}
+.novel-lint-panel [role="alert"] {
+  color: #a33b34;
+}
+.novel-lint-panel :focus-visible {
+  outline: 2px solid var(--workspace-accent);
+  outline-offset: 2px;
+}
+.novel-lint-panel .kgv-diagnostic-fix-all {
+  background: var(--workspace-accent);
+  color: white;
+}
+.novel-rules > summary {
+  cursor: pointer;
+}
+.novel-rules > .kgv-rules {
+  margin-top: 0.6rem;
 }
 .novel-preview {
   --kgv-surface: #e9e9df;
@@ -203,11 +241,25 @@
   text-decoration: underline;
 }
 
+/* 横に並べると本文とプレビューが細くなりすぎる幅では、下に置く。 */
+@media (max-width: 75rem) {
+  .novel-panes:has(> .novel-lint-panel) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) 40%;
+  }
+  .novel-lint-panel {
+    grid-column: 1 / -1;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--workspace-rule);
+  }
+}
+
 @media (max-width: 52rem) {
   .novel-tools > .novel-mode-switch {
     display: inline-flex;
   }
-  .novel-panes {
+  .novel-panes,
+  .novel-panes:has(> .novel-lint-panel) {
     grid-template-columns: minmax(0, 1fr);
   }
   /* 隠れている間もプレビューがカーソルを追えるよう、重ねて大きさを保つ。 */

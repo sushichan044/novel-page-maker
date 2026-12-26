@@ -1,4 +1,5 @@
 import type { ManuscriptDiagnostic } from "@sushichan044/kg-core";
+import { recommended } from "@sushichan044/kg-core/lint";
 import { useManuscript } from "@sushichan044/kg-viewer";
 import type { NovelViewHandle } from "@sushichan044/kg-viewer";
 import { useRef, useState } from "react";
@@ -11,7 +12,7 @@ import type { Draft } from "../novel/draft";
 import { ManuscriptEditor } from "../novel/Editor";
 import type { ManuscriptEditorHandle } from "../novel/Editor";
 import { ExportDialog } from "../novel/ExportDialog";
-import { LintMenu } from "../novel/LintMenu";
+import { LintButton, LintPanel } from "../novel/LintPanel";
 import { ModeSwitch } from "../novel/ModeSwitch";
 import { Preview } from "../novel/Preview";
 import { keepScrollPosition } from "../novel/scroll";
@@ -35,6 +36,8 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
   const { draft, setDraft, saveFailed } = useDraft(loaderData);
   const [mode, setMode] = useState<WorkspaceMode>("edit");
   const [page, setPage] = useState(0);
+  const [lintOpen, setLintOpen] = useState(false);
+  const [activeDiagnosticId, setActiveDiagnosticId] = useState<string | null>(null);
   const editor = useRef<ManuscriptEditorHandle>(null);
   const viewer = useRef<NovelViewHandle>(null);
 
@@ -43,6 +46,7 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
     source: draft.source,
     notation: draft.notation,
     settings,
+    proofreading: { rules: { ...recommended.rules, ...draft.rules } },
     worker: createWorker,
   });
 
@@ -54,11 +58,16 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
     failure === null;
   const current = !empty && upToDate ? output : null;
 
-  function selectDiagnostic(diagnostic: ManuscriptDiagnostic) {
-    // The editor cannot take focus while the preview hides it on narrow screens.
+  // The editor cannot take focus while the preview hides it on narrow screens.
+  function showEditor() {
     flushSync(() => {
       setMode("edit");
     });
+  }
+
+  function selectDiagnostic(diagnostic: ManuscriptDiagnostic) {
+    showEditor();
+    setActiveDiagnosticId(diagnostic.id);
     editor.current?.selectDiagnostic(diagnostic.id);
   }
 
@@ -78,7 +87,13 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
       tools={
         <>
           <ModeSwitch mode={mode} onChange={setMode} />
-          <LintMenu output={empty ? null : output} onSelect={selectDiagnostic} />
+          <LintButton
+            count={empty ? 0 : (output?.diagnostics.length ?? 0)}
+            open={lintOpen}
+            onToggle={() => {
+              setLintOpen((open) => !open);
+            }}
+          />
           <SettingsMenu
             settings={draft}
             banner={draft}
@@ -86,6 +101,10 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
               output?.composed.layout.frames.some(({ overflows }) => overflows) === true
             }
             page={draft}
+            rules={draft.rules}
+            onRulesChange={(rules) => {
+              patchDraft({ rules });
+            }}
             onSettingsChange={updateSettings}
             onBannerChange={patchDraft}
             onPageChange={patchDraft}
@@ -124,9 +143,31 @@ export default function Home({ loaderData }: Pick<Route.ComponentProps, "loaderD
           page={draft}
           state={empty || upToDate ? "current" : failure === null ? "composing" : "failed"}
           onRetry={retry}
+          activeDiagnosticId={activeDiagnosticId}
+          onDiagnosticSelect={selectDiagnostic}
           onPageChange={setPage}
           ref={viewer}
         />
+      }
+      lint={
+        lintOpen && (
+          <LintPanel
+            output={empty ? null : output}
+            activeDiagnosticId={activeDiagnosticId}
+            onSelect={selectDiagnostic}
+            onFix={({ id }) => {
+              showEditor();
+              editor.current?.fixDiagnostic(id);
+            }}
+            onFixAll={() => {
+              showEditor();
+              editor.current?.fixAllDiagnostics();
+            }}
+            onClose={() => {
+              setLintOpen(false);
+            }}
+          />
+        )
       }
     />
   );

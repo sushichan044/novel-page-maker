@@ -1,3 +1,6 @@
+import { FontPresetId, NovelCompositionSettings } from "@sushichan044/kg-core";
+import { restoreRules } from "@sushichan044/kg-core/lint";
+import type { BuiltInRuleEntries } from "@sushichan044/kg-core/lint";
 import type { ManuscriptNotation } from "@sushichan044/kg-viewer";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -9,7 +12,14 @@ import type { ExportSettings } from "./export-settings";
 import { defaultPageSettings, isStartPageNumber } from "./page-settings";
 import type { PageSettings } from "./page-settings";
 
-export type Draft = { source: string; notation: ManuscriptNotation } & PageLayout &
+export type Draft = {
+  source: string;
+  notation: ManuscriptNotation;
+  /**
+   * The proofreading rules changed from the recommended ones.
+   */
+  rules: BuiltInRuleEntries;
+} & PageLayout &
   Banner &
   PageSettings &
   ExportSettings;
@@ -25,6 +35,8 @@ type Settings = Omit<Draft, "source">;
 const blankSettings: Settings = {
   notation: "pixiv",
   paper: "a6",
+  font: NovelCompositionSettings.defaults.appearance.fontPreset,
+  rules: {},
   custom: null,
   title: "",
   author: "",
@@ -75,6 +87,8 @@ function parseSettings(value: unknown): Settings {
         ? value.notation
         : blankSettings.notation,
     paper,
+    font: "font" in value && FontPresetId.is(value.font) ? value.font : blankSettings.font,
+    rules: restoreRules("rules" in value ? value.rules : null),
     custom: parseCustom("custom" in value ? value.custom : null, paper),
     title: "title" in value && typeof value.title === "string" ? value.title : "",
     author: "author" in value && typeof value.author === "string" ? value.author : "",
