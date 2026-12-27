@@ -58,9 +58,11 @@ test("shows kg diagnostics across blank paragraphs and UTF-16 emoji", async () =
   await expect.poll(() => window.getSelection()?.toString()).toBe("修");
 
   await marked.hover();
-  await expect.element(screen.getByRole("tooltip").getByText(message)).toBeVisible();
+  await expect
+    .element(screen.getByRole("dialog", { name: "指摘" }).getByText(message))
+    .toBeVisible();
   await userEvent.keyboard("{Escape}");
-  await expect.element(screen.getByRole("tooltip")).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("dialog", { name: "指摘" })).not.toBeInTheDocument();
 });
 
 test("pastes only plain text and preserves empty paragraphs", async () => {

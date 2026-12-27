@@ -36,6 +36,13 @@ Docs are local at `node_modules/vite-plus/docs` or online at <https://viteplus.d
 
 Hono is serving the React Router app by using `createRequestHandler` from `react-router`. See `server/app.ts` for details.
 
+## Keep kg and novel-page-maker alike
+
+The app of [kg](https://github.com/sushichan044/kg) (`internal/frontend`) and this app share `kg-viewer`.
+
+- Before writing logic, messages, or rules for writing, proofreading, or export, look for them in `kg-core` and `kg-viewer`. If both apps need something new, add it there.
+- When bumping kg, list in the pull request what changed for the user since the last version, and whether this app now offers it. Optional props such as `onFix` do nothing until they are passed.
+
 ## Preferences
 
 ### Vitest

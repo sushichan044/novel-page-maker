@@ -1,10 +1,11 @@
 import { assert, expect, onTestFinished, test, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser/context";
+import { userEvent } from "vite-plus/test/browser/context";
 import { render } from "vitest-browser-react";
 
 import { defaultExportSettings } from "../novel/export-settings";
 import { defaultPageSettings } from "../novel/page-settings";
 import Home from "./_index";
+import { longDraft, openSettings, resizeWindow } from "./test-workspace";
 
 test("previews the restored draft on its own paper", async () => {
   const screen = await render(
@@ -14,6 +15,8 @@ test("previews the restored draft on its own paper", async () => {
         notation: "pixiv",
         paper: "a5",
         custom: null,
+        font: "mincho",
+        rules: {},
         title: "題名",
         author: "著者",
         ...defaultPageSettings,
@@ -30,29 +33,6 @@ test("previews the restored draft on its own paper", async () => {
     .element(screen.getByRole("textbox", { name: "原稿本文" }))
     .toHaveTextContent("本文です。");
 });
-
-const longDraft = {
-  source: "　本文です。\n".repeat(100),
-  notation: "pixiv",
-  paper: "a6",
-  custom: null,
-  title: "",
-  author: "",
-  ...defaultPageSettings,
-  ...defaultExportSettings,
-} as const;
-
-async function resizeWindow(width: number, height: number) {
-  const { innerWidth, innerHeight } = window;
-  await page.viewport(width, height);
-  onTestFinished(() => page.viewport(innerWidth, innerHeight));
-}
-
-async function openMenu(container: Element, name: "校正" | "原稿設定") {
-  const summary = container.querySelector(`summary[aria-label="${name}"]`);
-  assert(summary);
-  await userEvent.click(summary);
-}
 
 test("moves the preview to the text being written", async () => {
   await resizeWindow(1280, 800);
@@ -81,22 +61,6 @@ test("opens the preview at the text being written on a narrow screen", async () 
   await expect.element(written).toBeInViewport();
 });
 
-test("moves the preview to the diagnostic picked from the menu", async () => {
-  await resizeWindow(1280, 800);
-  const screen = await render(
-    <Home loaderData={{ ...longDraft, source: `${longDraft.source}修正する。` }} />,
-  );
-  await openMenu(screen.container, "校正");
-
-  await screen.getByLabelText("校正の指摘").getByRole("button").click();
-
-  await expect
-    .element(
-      screen.getByRole("region", { name: "縦書きプレビュー" }).getByText("修", { exact: true }),
-    )
-    .toBeInViewport();
-});
-
 test("applies the page number settings to the preview", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={longDraft} />);
@@ -105,7 +69,7 @@ test("applies the page number settings to the preview", async () => {
       .slice(0, 2)
       .map((folio) => folio.dataset["text"]);
   await expect.poll(numbers, { timeout: 10_000 }).toEqual(["1", "2"]);
-  await openMenu(screen.container, "原稿設定");
+  await openSettings(screen.container);
 
   await screen.getByRole("spinbutton", { name: "開始番号" }).fill("15");
   await expect.poll(numbers).toEqual(["15", "16"]);
@@ -135,7 +99,7 @@ test("applies the margins and the first page's side to the preview", async () =>
       right: mm(sheet.right - text.right),
     };
   };
-  await openMenu(screen.container, "原稿設定");
+  await openSettings(screen.container);
 
   await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
   await screen.getByRole("spinbutton", { name: "天（mm）" }).fill("11");
@@ -151,7 +115,7 @@ test("applies the margins and the first page's side to the preview", async () =>
 test("keeps the characters and lines when the margins change, unless asked to fill them", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={{ ...longDraft, paper: "a5" }} />);
-  await openMenu(screen.container, "原稿設定");
+  await openSettings(screen.container);
   const field = (name: string) => screen.getByRole("spinbutton", { name });
   await screen.getByRole("combobox", { name: "組み方" }).selectOptions("指定する");
 
@@ -189,7 +153,7 @@ test("keeps the characters and lines when the margins change, unless asked to fi
 test("keeps the last layout until the values fit", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={longDraft} />);
-  await openMenu(screen.container, "原稿設定");
+  await openSettings(screen.container);
   // Percentage of the paper, because the fitted zoom can change when a scrollbar appears.
   const width = () => {
     const [sheet, text] = [".kgv-page", ".kgv-page-grid"].map((selector) =>
@@ -266,7 +230,7 @@ test("tells which characters keep the manuscript from becoming a PDF", async () 
 
   await dialog.getByRole("button", { name: /を書き出す$/u }).click();
 
-  await expect.element(dialog.getByText("「🐈」（1ページ目）", { exact: false })).toBeVisible();
+  await expect.element(dialog.getByText("「🐈」（1ページ）", { exact: false })).toBeVisible();
   expect(files).toEqual([]);
 });
 
@@ -293,5 +257,5 @@ test("reports the characters of the title that keep it out of the PDF", async ()
 
   await dialog.getByRole("button", { name: /を書き出す$/u }).click();
 
-  await expect.element(dialog.getByText("「🐈」（1ページ目）", { exact: false })).toBeVisible();
+  await expect.element(dialog.getByText("「🐈」（1ページ）", { exact: false })).toBeVisible();
 });

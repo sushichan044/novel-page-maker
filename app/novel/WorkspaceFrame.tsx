@@ -15,6 +15,10 @@ type WorkspaceFrameProps = Readonly<{
   writing?: ReactNode;
   writingRef?: Ref<HTMLElement>;
   preview?: ReactNode;
+  /**
+   * The panel beside the panes, or below them where there is no room.
+   */
+  lint?: ReactNode;
 }>;
 
 /**
@@ -28,6 +32,7 @@ export function WorkspaceFrame({
   writing,
   writingRef,
   preview,
+  lint,
 }: WorkspaceFrameProps) {
   return (
     <main className="novel-workspace" data-mode={mode} aria-busy={busy}>
@@ -42,6 +47,7 @@ export function WorkspaceFrame({
         <section className="novel-preview" aria-label="縦書きプレビュー">
           {preview}
         </section>
+        {lint}
       </div>
     </main>
   );

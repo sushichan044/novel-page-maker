@@ -1,6 +1,5 @@
 import type { ManuscriptOutput } from "@sushichan044/kg-viewer";
-import { exportPageImages, exportPdf } from "@sushichan044/kg-viewer/export";
-import type { MissingGlyph } from "@sushichan044/kg-viewer/export";
+import { exportPageImages, exportPdf, PdfExportError } from "@sushichan044/kg-viewer/export";
 import { strToU8, zipSync } from "fflate";
 
 import { bannerText } from "./banner";
@@ -22,17 +21,6 @@ type ExportOptions = Readonly<{
   onProgress: (done: number, total: number) => void;
 }>;
 
-const maxReportedGlyphs = 5;
-
-function missingGlyphsMessage(glyphs: readonly MissingGlyph[]): string {
-  const reported = glyphs
-    .slice(0, maxReportedGlyphs)
-    .map(({ text, pages }) => `「${text}」（${(pages[0] ?? 0) + 1}ページ目）`)
-    .join("");
-  const rest = glyphs.length - maxReportedGlyphs;
-  return `書体に無い字があるため、PDFにできません。${reported}${rest > 0 ? `ほか${rest}字` : ""}`;
-}
-
 async function savePdf({
   output: { composed, typography },
   banner,
@@ -49,7 +37,7 @@ async function savePdf({
     bleedMm,
     signal,
   });
-  if (!pdf.ok) throw new Error(missingGlyphsMessage(pdf.error.glyphs));
+  if (!pdf.ok) throw new Error(PdfExportError.describe(pdf.error));
   downloadFile(new Blob([pdf.value], { type: "application/pdf" }), `${archiveName(banner)}.pdf`);
 }
 

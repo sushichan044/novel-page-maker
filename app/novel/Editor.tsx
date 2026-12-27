@@ -33,6 +33,14 @@ export type ManuscriptEditorHandle = Readonly<{
    * Selects the text of the diagnostic and scrolls to it.
    */
   selectDiagnostic: (id: string) => void;
+  /**
+   * Applies the edit that the diagnostic offers.
+   */
+  fixDiagnostic: (id: string) => void;
+  /**
+   * Fixes everything that is safe to fix. One undo restores the text.
+   */
+  fixAllDiagnostics: () => void;
   setNotation: (notation: Notation) => void;
 }>;
 
@@ -85,6 +93,12 @@ export function ManuscriptEditor({
         "aria-multiline": "true",
         spellcheck: "false",
       },
+      handleKeyDown: (_view, event) => {
+        if (event.key.toLowerCase() !== "s" || !(event.metaKey || event.ctrlKey)) return false;
+        // The draft is saved on its own, so keep the browser from saving the page.
+        event.preventDefault();
+        return true;
+      },
     },
   });
 
@@ -95,6 +109,12 @@ export function ManuscriptEditor({
         // The focus command waits for the next frame, but the caret is reported only while focused.
         editor.view.focus();
         editor.commands.selectManuscriptDiagnostic(id);
+      },
+      fixDiagnostic: (id) => {
+        editor.chain().focus().fixManuscriptDiagnostic(id).run();
+      },
+      fixAllDiagnostics: () => {
+        editor.chain().focus().fixAllManuscriptDiagnostics().run();
       },
       setNotation: (notation) => {
         editor.commands.setManuscriptNotation(notation);
@@ -111,6 +131,9 @@ export function ManuscriptEditor({
           {...hovered}
           onClose={() => {
             setHovered(null);
+          }}
+          onFix={({ id }) => {
+            editor.chain().focus().fixManuscriptDiagnostic(id).run();
           }}
         />
       )}
