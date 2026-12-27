@@ -183,5 +183,18 @@ export function useDraft(initial: Draft) {
     };
   }, []);
 
+  useEffect(() => {
+    // The draft is saved on its own, so keep the browser from saving the page.
+    const keepPageUnsaved = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() === "s" && (event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", keepPageUnsaved);
+    return () => {
+      window.removeEventListener("keydown", keepPageUnsaved);
+    };
+  }, []);
+
   return { draft, setDraft, saveFailed };
 }

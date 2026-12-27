@@ -61,6 +61,27 @@ test("opens the preview at the text being written on a narrow screen", async () 
   await expect.element(written).toBeInViewport();
 });
 
+test("keeps the browser from saving the page, outside the manuscript too", async () => {
+  await resizeWindow(1280, 800);
+  const screen = await render(<Home loaderData={longDraft} />);
+  const pressed: KeyboardEvent[] = [];
+  const record = (event: KeyboardEvent) => {
+    pressed.push(event);
+  };
+  window.addEventListener("keydown", record);
+  onTestFinished(() => {
+    window.removeEventListener("keydown", record);
+  });
+
+  await screen.getByRole("textbox", { name: "原稿本文" }).click();
+  await userEvent.keyboard("{Control>}s{/Control}");
+  await openSettings(screen.container);
+  await userEvent.keyboard("{Control>}s{/Control}");
+
+  const saves = pressed.filter(({ key }) => key === "s");
+  expect(saves.map(({ defaultPrevented }) => defaultPrevented)).toEqual([true, true]);
+});
+
 test("applies the page number settings to the preview", async () => {
   await resizeWindow(1280, 800);
   const screen = await render(<Home loaderData={longDraft} />);
