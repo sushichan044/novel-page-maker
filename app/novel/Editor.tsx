@@ -93,12 +93,6 @@ export function ManuscriptEditor({
         "aria-multiline": "true",
         spellcheck: "false",
       },
-      handleKeyDown: (_view, event) => {
-        if (event.key.toLowerCase() !== "s" || !(event.metaKey || event.ctrlKey)) return false;
-        // The draft is saved on its own, so keep the browser from saving the page.
-        event.preventDefault();
-        return true;
-      },
     },
   });
 
